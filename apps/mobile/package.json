@@ -29,7 +29,20 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "start:dev": "node ./scripts/run-variant.mjs development start --dev-client --localhost",
+    "start:preview": "node ./scripts/run-variant.mjs preview start",
+    "android:dev": "node ./scripts/run-variant.mjs development run:android",
+    "android:preview": "node ./scripts/run-variant.mjs preview run:android",
+    "android:production": "node ./scripts/run-variant.mjs production run:android",
+    "config:dev": "node ./scripts/run-variant.mjs development config",
+    "config:preview": "node ./scripts/run-variant.mjs preview config",
+    "config:production": "node ./scripts/run-variant.mjs production config",
+    "typecheck": "tsc --noEmit",
+    "eas:build:dev": "pnpm dlx eas-cli build --platform android --profile development",
+    "eas:build:preview": "pnpm dlx eas-cli build --platform android --profile preview",
+    "eas:build:production": "pnpm dlx eas-cli build --platform android --profile production",
+    "eas:build:production-apk": "pnpm dlx eas-cli build --platform android --profile production-apk"
   },
   "private": true
 }
