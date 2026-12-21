@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@clerk/expo": "^4.0.0",
+    "@clerk/expo": "^4.18.11",
+    "@clerk/expo-native-components": "^1.2.0",
     "@supabase/supabase-js": "^2.0.0",
     "@tanstack/react-query": "^5.0.0",
     "expo": "~58.1.4",
