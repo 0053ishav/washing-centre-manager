@@ -1,69 +1,33 @@
-import Image from "next/image";
+const features = [
+  { number: "01", title: "Keep every wash organised", text: "Record each wash job, keep its details together, and see what needs attention next." },
+  { number: "02", title: "Know what has been collected", text: "Record payments as they happen, including partial payments, and keep outstanding balances visible." },
+  { number: "03", title: "Keep customer and vehicle details close", text: "Build a useful record of the customers and vehicles that visit your washing centre." },
+  { number: "04", title: "Work together in one workspace", text: "Give your team the access they need with owner, manager, and viewer roles." },
+];
+
+function Mark() {
+  return <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span>;
+}
+
+function Header() {
+  return <header className="site-header"><a className="brand" href="/" aria-label="Washing Centre Manager home"><Mark /><span>Washing Centre <b>Manager</b></span></a><nav aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="/privacy">Privacy</a></nav><a className="header-cta" href="#product-status">Coming soon <span aria-hidden="true">↗</span></a></header>;
+}
+
+function Footer() {
+  return <footer className="site-footer"><a className="brand footer-brand" href="/"><Mark /><span>Washing Centre <b>Manager</b></span></a><p>Less paperwork. A clearer view of every wash.</p><div className="footer-links"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></div><small>© {new Date().getFullYear()} Washing Centre Manager. All rights reserved.</small></footer>;
+}
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+  return <><Header /><main>
+    <section className="hero">
+      <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot" /> MADE FOR WASHING CENTRES</div><h1>Run your washing centre.<br /><em>Not the paperwork.</em></h1><p className="hero-lede">Keep wash jobs, customers, vehicles, and collections organised in one simple workspace — so you can spend less time chasing details and more time running the business.</p><div className="hero-actions"><a className="button button-dark" href="#features">Explore the product <span aria-hidden="true">↘</span></a><a className="text-link" href="#how-it-works">See how it works <span aria-hidden="true">→</span></a></div><div className="hero-proof"><span className="proof-icon">✓</span><span>Designed for the day-to-day reality of a washing centre</span></div></div>
+      <div className="hero-visual" aria-label="Illustration of a washing centre management workspace">
+        <div className="visual-glow" /><div className="app-window"><div className="app-top"><div className="app-brand"><Mark /> <b>Washdesk</b></div><span className="live-pill"><i /> TODAY</span></div><div className="app-body"><aside className="app-sidebar"><span className="side-active">▦ <small>Overview</small></span><span>◷ <small>Wash jobs</small></span><span>♙ <small>Customers</small></span><span>₹ <small>Payments</small></span></aside><div className="app-content"><div className="app-greeting"><div><small>MONDAY, 21 DECEMBER</small><b>Your day at a glance</b></div><span className="avatar">W</span></div><div className="stat-grid"><div className="stat-card"><small>WASH JOBS</small><b>24</b><span>Today</span></div><div className="stat-card"><small>COLLECTED</small><b>₹8,450</b><span>Today</span></div></div><div className="job-panel"><div className="job-heading"><b>Recent wash jobs</b><small>VIEW ALL ↗</small></div><div className="job-row"><span className="car-icon">▰</span><span><b>HR 06 AB 2481</b><small>Full wash · Customer</small></span><strong className="status-done">Done</strong></div><div className="job-row"><span className="car-icon">▰</span><span><b>HR 12 CD 9034</b><small>Exterior wash · Customer</small></span><strong className="status-progress">In progress</strong></div><div className="job-row"><span className="car-icon">▰</span><span><b>HR 05 EF 1172</b><small>Interior clean · Customer</small></span><strong className="status-wait">Queued</strong></div></div></div></div><div className="floating-note"><span className="note-check">✓</span><span><b>Payment recorded</b><small>Collection updated</small></span></div><div className="visual-caption">A clearer picture of your day.</div></div>
+    </section>
+    <section className="trust-strip"><span>ONE WORKSPACE</span><i /><span>YOUR TEAM</span><i /><span>YOUR RECORDS</span><i /><span>YOUR BUSINESS, ORGANISED</span></section>
+    <section className="section features-section" id="features"><div className="section-intro"><div className="eyebrow">THE EVERYDAY ESSENTIALS</div><h2>Everything in its place.<br /><em>Nothing left to guess.</em></h2><p>Running a washing centre means keeping a lot of small details moving. Bring the important ones into one reliable workflow.</p></div><div className="feature-grid">{features.map((feature) => <article className="feature-card" key={feature.number}><span className="feature-number">{feature.number}</span><div className="feature-symbol">{feature.number === "01" ? "◷" : feature.number === "02" ? "₹" : feature.number === "03" ? "♙" : "⌘"}</div><h3>{feature.title}</h3><p>{feature.text}</p><span className="feature-arrow">↗</span></article>)}</div></section>
+    <section className="workflow-section" id="how-it-works"><div className="workflow-copy"><div className="eyebrow">A SIMPLE DAILY FLOW</div><h2>From arrival<br />to <em>accounted for.</em></h2><p>Capture the work as it happens. Keep the job, payment, and customer record connected instead of scattered across notebooks and memory.</p><a className="text-link light-link" href="#product-status">Get product updates <span aria-hidden="true">→</span></a></div><div className="steps"><div className="step"><span>1</span><div><b>Record the visit</b><p>Add the customer, vehicle, and wash details.</p></div><small>ARRIVAL</small></div><div className="step"><span>2</span><div><b>Track the wash</b><p>Keep the job status clear for the team.</p></div><small>IN PROGRESS</small></div><div className="step"><span>3</span><div><b>Record the payment</b><p>Track what is paid and what remains due.</p></div><small>COLLECTION</small></div></div></section>
+    <section className="workspace-section"><div className="workspace-card"><div className="workspace-icon">⌘</div><div><div className="eyebrow">BUILT FOR TEAMS</div><h2>Your business.<br /><em>Your workspace.</em></h2><p>Create a workspace for your washing centre and bring your team into the same operating picture. Role-based access helps keep responsibilities clear, while each workspace's records stay separate.</p><div className="role-list"><span><b>OWNER</b> Full control</span><span><b>MANAGER</b> Daily operations</span><span><b>VIEWER</b> Read-only access</span></div></div></div></section>
+    <section className="closing-cta" id="product-status"><div className="eyebrow"><span className="eyebrow-dot" /> IN DEVELOPMENT</div><h2>A better way to run<br />your washing centre <em>is on its way.</em></h2><p>Washing Centre Manager is being built for real-world washing centre operations. Follow along as we get ready to launch.</p><span className="button button-disabled" aria-disabled="true">Public launch coming soon</span></section>
+  </main><Footer /></>;
 }
