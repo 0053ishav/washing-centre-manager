@@ -70,7 +70,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Expo Doctor
-        run: pnpm dlx expo-doctor
+        run: pnpm --filter mobile exec expo-doctor
 
       - name: Export Android JavaScript bundle
         working-directory: apps/mobile
