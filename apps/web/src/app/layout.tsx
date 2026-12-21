@@ -6,7 +6,6 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://washingcentremanager.com"),
   title: { default: "Washing Centre Manager | Run Your Washing Centre Better", template: "%s | Washing Centre Manager" },
   description: "Manage wash jobs, customers, vehicles, payments, and your team in one organised workspace. Washing Centre Manager is built for everyday washing centre operations.",
   applicationName: "Washing Centre Manager",
