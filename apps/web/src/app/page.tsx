@@ -10,11 +10,11 @@ function Mark() {
 }
 
 function Header() {
-  return <header className="site-header"><a className="brand" href="/" aria-label="Washing Centre Manager home"><Mark /><span>Washing Centre <b>Manager</b></span></a><nav aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="/privacy">Privacy</a></nav><a className="header-cta" href="#product-status">Coming soon <span aria-hidden="true">↗</span></a></header>;
+  return <header className="site-header"><a className="brand" href="/" aria-label="Washing Centre Manager home"><Mark /><span>Washing Centre <b>Manager</b></span></a><nav aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="/privacy-policy">Privacy</a></nav><a className="header-cta" href="#product-status">Coming soon <span aria-hidden="true">↗</span></a></header>;
 }
 
 function Footer() {
-  return <footer className="site-footer"><a className="brand footer-brand" href="/"><Mark /><span>Washing Centre <b>Manager</b></span></a><p>Less paperwork. A clearer view of every wash.</p><div className="footer-links"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></div><small>© {new Date().getFullYear()} Washing Centre Manager. All rights reserved.</small></footer>;
+  return <footer className="site-footer"><a className="brand footer-brand" href="/"><Mark /><span>Washing Centre <b>Manager</b></span></a><p>Less paperwork. A clearer view of every wash.</p><div className="footer-links"><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-service">Terms of service</a></div><small>© {new Date().getFullYear()} Washing Centre Manager. All rights reserved.</small></footer>;
 }
 
 export default function Home() {
