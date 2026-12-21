@@ -5,7 +5,7 @@ A cloud-first, multi-tenant car wash operations app built with Expo, React Nativ
 ## Project Structure
 
 - `apps/mobile` — Android-first Expo application
-- `supabase/migrations` — database migrations (to be checked into this repository as the schema evolves)
+- `supabase/migrations` — version-controlled SQL migrations for workspace identity, authorization, and invitations
 - `docs` — architecture and implementation decisions
 
 ## Development
