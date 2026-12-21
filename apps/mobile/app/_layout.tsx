@@ -72,7 +72,7 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { isLoading: workspaceLoading, memberships, error: workspaceError } = useWorkspace();
   const segments = useSegments();
   const router = useRouter();
