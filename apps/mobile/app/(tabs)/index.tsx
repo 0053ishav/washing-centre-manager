@@ -259,11 +259,11 @@ export default function HomeScreen() {
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash status</Text>
             </View>
             <View style={[styles.statusPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <StatusItem label="Pending" count={pendingCount} colors={colors} />
+              <StatusItem label="Pending" count={pendingCount} tone="pending" colors={colors} />
               <View style={[styles.statusDivider, { backgroundColor: colors.border }]} />
-              <StatusItem label="In progress" count={inProgressCount} colors={colors} />
+              <StatusItem label="In progress" count={inProgressCount} tone="inProgress" colors={colors} />
               <View style={[styles.statusDivider, { backgroundColor: colors.border }]} />
-              <StatusItem label="Completed" count={completedCount} colors={colors} />
+              <StatusItem label="Completed" count={completedCount} tone="completed" colors={colors} />
             </View>
 
             <View style={styles.sectionHeading}>
@@ -340,10 +340,12 @@ function MetricCard({ label, value, hint, tone, colors }: { label: string; value
   );
 }
 
-function StatusItem({ label, count, colors }: { label: string; count: number; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+function StatusItem({ label, count, tone, colors }: { label: string; count: number; tone: 'pending' | 'inProgress' | 'completed'; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  const statusColor = tone === 'pending' ? '#D97706' : tone === 'inProgress' ? '#2563EB' : '#16A34A';
   return (
     <View style={styles.statusItem}>
-      <Text style={[styles.statusCount, { color: colors.text }]}>{count}</Text>
+      <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+      <Text style={[styles.statusCount, { color: statusColor }]}>{count}</Text>
       <Text style={[styles.statusLabel, { color: colors.mutedText }]}>{label}</Text>
     </View>
   );
@@ -367,6 +369,7 @@ const styles = StyleSheet.create({
   metricHint: { fontSize: 10 },
   statusPanel: { borderWidth: 1, borderRadius: 15, paddingVertical: 15, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
   statusItem: { flex: 1, alignItems: 'center', gap: 4 },
+  statusDot: { width: 7, height: 7, borderRadius: 4, marginBottom: 1 },
   statusCount: { fontSize: 21, fontWeight: '800' },
   statusLabel: { fontSize: 10, textAlign: 'center' },
   statusDivider: { width: 1, height: 30 },
