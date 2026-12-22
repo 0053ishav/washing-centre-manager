@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
@@ -35,7 +36,9 @@ export default function FinancialsScreen() {
     const dueByWash = completedAll.map(w=>Math.max(Number(w.price)-(paymentByWash.get(w.id)??0),0));
     const due = dueByWash.reduce((sum,n)=>sum+n,0);
     const unpaid = dueByWash.filter(n=>n>0.009).length;
-    return { revenue, count:completed.length, collected, due, unpaid, collectionPercent:revenue>0?Math.min(collected/revenue*100,100):0 };
+    const completedIds = new Set(completed.map(w=>w.id));
+    const paidForSelectedWashes = data.payments.filter(p=>completedIds.has(p.wash_record_id) && !p.reversed_at).reduce((sum,p)=>sum+Number(p.amount),0);
+    return { revenue, count:completed.length, collected, due, unpaid, collectionPercent:revenue>0?Math.min(paidForSelectedWashes/revenue*100,100):0 };
   },[query.data,start,end]);
 
   const nav = [
@@ -58,7 +61,7 @@ export default function FinancialsScreen() {
         {query.data?<>
           <View style={styles.grid}>
             <Kpi label="Wash Revenue" value={money(summary.revenue)} hint={`${summary.count} ${summary.count===1?'wash':'washes'} completed`} colors={colors}/>
-            <Kpi label="Collected" value={money(summary.collected)} hint={`${Math.round(summary.collectionPercent)}% of selected revenue`} tone="green" colors={colors}/>
+            <Kpi label="Collected" value={money(summary.collected)} hint={`${Math.round(summary.collectionPercent)}% of selected washes paid`} tone="green" colors={colors}/>
             <Kpi label="Outstanding" value={money(summary.due)} hint={`${summary.unpaid} unpaid washes · all time`} tone="amber" colors={colors}/>
             <View style={[styles.kpi,{backgroundColor:colors.surface,borderColor:colors.border}]}>
               <Text style={[styles.kpiLabel,{color:colors.mutedText}]}>Expenses / Profit</Text>
@@ -69,7 +72,7 @@ export default function FinancialsScreen() {
           <Text style={[styles.sectionTitle,{color:colors.text}]}>Financial sections</Text>
           <View style={[styles.navList,{backgroundColor:colors.surface,borderColor:colors.border}]}>
             {nav.map((item,index)=><Pressable key={item.title} onPress={()=>router.push({pathname:item.path as any,params:{start:start.toISOString(),end:end.toISOString()}})} style={[styles.navRow,index>0&&{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.border}]}>
-              <View style={[styles.navIcon,{backgroundColor:colors.background,borderColor:colors.border}]}><Text style={{color:colors.primary,fontSize:19,fontWeight:'800'}}>{item.icon}</Text></View>
+              <View style={[styles.navIcon,{backgroundColor:colors.background,borderColor:colors.border}]}><SymbolView name={{ ios: item.title === "Overview" ? "chart.bar.xaxis" : item.title === "Payments" ? "creditcard" : item.title === "Outstanding" ? "clock" : "receipt", android: item.title === "Overview" ? "bar_chart" : item.title === "Payments" ? "payments" : item.title === "Outstanding" ? "schedule" : "receipt_long", web: item.title === "Overview" ? "bar_chart" : item.title === "Payments" ? "payments" : item.title === "Outstanding" ? "schedule" : "receipt_long" }} tintColor={colors.primary} size={19} /></View>
               <View style={{flex:1,gap:3}}><Text style={[styles.navTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.navDetail,{color:colors.mutedText}]}>{item.detail}</Text></View>
               <Text style={{color:colors.mutedText,fontSize:22}}>›</Text>
             </Pressable>)}
@@ -95,7 +98,7 @@ const styles=StyleSheet.create({
  back:{width:40,height:40,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},
  title:{fontSize:21,fontWeight:'800'},subtitle:{fontSize:11},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:10},
- kpi:{width:'48.5%',minHeight:112,borderWidth:1,borderRadius:15,padding:12,gap:7},
+ kpi:{width:'47%',flexGrow:1,minHeight:112,borderWidth:1,borderRadius:15,padding:12,gap:7},
  kpiLabel:{fontSize:11,fontWeight:'700'},kpiValue:{fontSize:20,fontWeight:'900',fontVariant:['tabular-nums']},kpiHint:{fontSize:10,lineHeight:14},
  addBadge:{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:20,backgroundColor:colorsTransparent()},
  sectionTitle:{fontSize:15,fontWeight:'800',marginTop:2},
