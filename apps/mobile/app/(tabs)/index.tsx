@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
+import { defaultVehicleIcon, getIconEmoji } from '@/constants/icons';
 
 type Wash = {
   id: string;
@@ -32,19 +33,6 @@ type Payment = {
   reversed_at: string | null;
 };
 
-function vehicleIcon(category: string | null | undefined) {
-  const icons: Record<string, string> = {
-    car: '🚗',
-    bike: '🏍️',
-    truck: '🚚',
-    tractor: '🚜',
-    auto: '🛺',
-    auto_rickshaw: '🛺',
-    other: '🚙',
-  };
-  return icons[category ?? ''] ?? '🚘';
-}
-
 function money(value: number) {
   return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
@@ -60,6 +48,17 @@ export default function HomeScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+
+  const categoryIconsQuery = useQuery({
+    queryKey: ['workspace-vehicle-category-icons', workspaceId],
+    enabled: Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workspace_vehicle_categories').select('category_key, icon_key').eq('workspace_id', workspaceId!);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((item) => [item.category_key, item.icon_key])) as Record<string, string>;
+    },
+  });
+  const categoryIcons = categoryIconsQuery.data ?? {};
 
   const query = useQuery({
     queryKey: ['home-dashboard', workspaceId],
@@ -276,7 +275,7 @@ export default function HomeScreen() {
               washes.slice(0, 5).map((wash) => (
                 <View key={wash.id} style={[styles.washRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                    <Text style={styles.vehicleEmoji}>{vehicleIcon(wash.vehicle_category)}</Text>
+                    <Text style={styles.vehicleEmoji}>{getIconEmoji(categoryIcons[wash.vehicle_category ?? ''] ?? defaultVehicleIcon(wash.vehicle_category ?? ''))}</Text>
                   </View>
                   <View style={styles.washDetails}>
                     <Text numberOfLines={1} style={[styles.washName, { color: colors.text }]}>{wash.service_name}</Text>
