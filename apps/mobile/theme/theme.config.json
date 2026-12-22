@@ -18,20 +18,20 @@
   },
   "darkColors": {
     "primary": "#2DD4BF",
-    "background": "#0B1220",
-    "input": "#172334",
-    "danger": "#F87171",
+    "background": "#000000",
+    "input": "#111111",
+    "danger": "#FF6B6B",
     "success": "#4ADE80",
-    "warning": "#FBBF24",
-    "foreground": "#E2E8F0",
-    "mutedForeground": "#94A3B8",
-    "primaryForeground": "#042F2E",
-    "inputForeground": "#E2E8F0",
-    "neutral": "#94A3B8",
-    "border": "#334155",
+    "warning": "#FFD166",
+    "foreground": "#FFFFFF",
+    "mutedForeground": "#B3B3B3",
+    "primaryForeground": "#001F1C",
+    "inputForeground": "#FFFFFF",
+    "neutral": "#B3B3B3",
+    "border": "#333333",
     "ring": "#2DD4BF",
-    "muted": "#1E293B",
-    "shadow": "#00000066"
+    "muted": "#1A1A1A",
+    "shadow": "#00000099"
   },
   "design": {
     "borderRadius": 12
