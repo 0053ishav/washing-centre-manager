@@ -20,7 +20,7 @@ const methods: Array<{ value: CompletionPaymentMethod; label: string }> = [
 
 export default function CompleteWashModal({ visible, washLabel, loading = false, onClose, onConfirm }: Props) {
   const { colors } = useAppTheme();
-  const [paid, setPaid] = useState(true);
+  const [paid, setPaid] = useState(false);
   const [method, setMethod] = useState<CompletionPaymentMethod>('cash');
 
   return (
