@@ -72,6 +72,7 @@ export default function ServicesScreen() {
     setPrice('');
     setDescription('');
     setServiceIcon('sparkles');
+    setCategoryIcons({});
     setCategoryIconTarget(null);
     setEditingId(null);
     setEditingOriginalName('');
@@ -167,7 +168,7 @@ export default function ServicesScreen() {
         description: description.trim() || null,
         icon_key: serviceIcon,
       };
-      const categoryRows = categories.map((category) => ({
+      const categoryRows = availableCategories.map((category) => ({
         workspace_id: workspaceId,
         category_key: category,
         icon_key: resolvedCategoryIcons[category] ?? defaultVehicleIcon(category),
