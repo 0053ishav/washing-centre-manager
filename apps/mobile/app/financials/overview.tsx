@@ -63,12 +63,19 @@ export default function FinancialOverviewScreen() {
       const dayStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
       const dayEnd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + nextOffset);
       const amount = completed.filter(w => inRange(w.completed_at, dayStart, dayEnd)).reduce((sum, w) => sum + Number(w.price), 0);
-      return { label: dayStart.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), amount };
+      const collectedAmount = payments.filter(p => inRange(p.paid_at, dayStart, dayEnd)).reduce((sum, p) => sum + Number(p.amount), 0);
+      return { label: dayStart.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), amount, collected: collectedAmount };
     });
+    const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const weekdayCounts = weekdayNames.map((label, weekday) => ({
+      label,
+      count: completed.filter(w => new Date(w.completed_at!).getDay() === weekday).length,
+    }));
+    const busiestDays = [...weekdayCounts].sort((a, b) => b.count - a.count);
     const statuses = (['completed', 'pending', 'in_progress', 'cancelled'] as const)
       .map(status => ({ label: statusName[status], count: activity.filter(w => w.status === status).length }));
     return {
-      completed, activity, revenue, collected, split, days,
+      completed, activity, revenue, collected, split, days, busiestDays,
       average: completed.length ? revenue / completed.length : 0,
       vehicles: countBy(completed.map(w => w.vehicle_category), 'Unspecified vehicle'),
       services: countBy(completed.map(w => w.service_name), 'Unspecified service'),
@@ -77,6 +84,8 @@ export default function FinancialOverviewScreen() {
   }, [query.data, start, end]);
 
   const maxRevenue = Math.max(...metrics.days.map(day => day.amount), 1);
+  const maxCollected = Math.max(...metrics.days.map(day => day.collected), 1);
+  const maxBusy = Math.max(...metrics.busiestDays.map(day => day.count), 1);
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.container}>
@@ -106,17 +115,42 @@ export default function FinancialOverviewScreen() {
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.heading, { color: colors.text }]}>Revenue trend</Text>
-            <Text style={[styles.sub, { color: colors.mutedText }]}>Completed wash value · selected period</Text>
+            <Text style={[styles.heading, { color: colors.text }]}>Revenue vs collections</Text>
+            <Text style={[styles.sub, { color: colors.mutedText }]}>Wash value by completion date · money received by payment date</Text>
+            <View style={styles.legend}>
+              <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: colors.primary }]} /><Text style={[styles.legendText, { color: colors.mutedText }]}>Revenue</Text></View>
+              <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: '#16A36A' }]} /><Text style={[styles.legendText, { color: colors.mutedText }]}>Collected</Text></View>
+            </View>
             <View style={styles.chart}>
               {metrics.days.map((day, index) => <View key={index} style={styles.barCol}>
-                <Text numberOfLines={1} style={[styles.barValue, { color: colors.mutedText }]}>{day.amount ? money(day.amount) : '–'}</Text>
-                <View style={[styles.barTrack, { backgroundColor: colors.background }]}>
-                  <View style={[styles.bar, { height: `${Math.max(day.amount / maxRevenue * 100, day.amount ? 5 : 0)}%`, backgroundColor: colors.primary }]} />
+                <View style={styles.dualBars}>
+                  <View style={[styles.barTrack, { backgroundColor: colors.background }]}>
+                    <View style={[styles.bar, { height: `${Math.max(day.amount / maxRevenue * 100, day.amount ? 5 : 0)}%`, backgroundColor: colors.primary }]} />
+                  </View>
+                  <View style={[styles.barTrack, { backgroundColor: colors.background }]}>
+                    <View style={[styles.bar, { height: `${Math.max(day.collected / maxCollected * 100, day.collected ? 5 : 0)}%`, backgroundColor: '#16A36A' }]} />
+                  </View>
                 </View>
                 <Text style={[styles.day, { color: colors.mutedText }]}>{day.label}</Text>
               </View>)}
             </View>
+            <View style={styles.chartTotals}>
+              <Text style={[styles.chartTotal, { color: colors.text }]}>Revenue {money(metrics.revenue)}</Text>
+              <Text style={[styles.chartTotal, { color: '#16A36A' }]}>Collected {money(metrics.collected)}</Text>
+            </View>
+          </View>
+
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.heading, { color: colors.text }]}>Busiest days</Text>
+            <Text style={[styles.sub, { color: colors.mutedText }]}>Completed washes by day of week · selected period</Text>
+            {metrics.busiestDays.map(day => <View key={day.label} style={styles.busyRow}>
+              <Text style={[styles.busyLabel, { color: colors.text }]}>{day.label}</Text>
+              <View style={[styles.busyTrack, { backgroundColor: colors.background }]}>
+                <View style={[styles.busyBar, { width: `${day.count / maxBusy * 100}%`, backgroundColor: colors.primary }]} />
+              </View>
+              <Text style={[styles.busyCount, { color: colors.mutedText }]}>{day.count}</Text>
+            </View>)}
+            {!metrics.completed.length ? <Text style={[styles.empty, { color: colors.mutedText }]}>No completed washes in this period.</Text> : null}
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -194,12 +228,23 @@ const styles = StyleSheet.create({
   cardHeading: { gap: 3 },
   heading: { fontSize: 15, fontWeight: '800' },
   subheading: { fontSize: 12, fontWeight: '700', marginTop: 2 },
-  chart: { height: 170, flexDirection: 'row', alignItems: 'flex-end', gap: 7 },
+  legend: { flexDirection: 'row', gap: 16 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { fontSize: 10, fontWeight: '600' },
+  chart: { height: 145, flexDirection: 'row', alignItems: 'flex-end', gap: 7 },
   barCol: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
-  barValue: { fontSize: 8, fontVariant: ['tabular-nums'] },
-  barTrack: { height: 105, width: '100%', borderRadius: 5, justifyContent: 'flex-end', overflow: 'hidden' },
+  dualBars: { height: 105, width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3 },
+  barTrack: { height: '100%', flex: 1, maxWidth: 18, borderRadius: 5, justifyContent: 'flex-end', overflow: 'hidden' },
   bar: { width: '100%', borderRadius: 5 },
   day: { fontSize: 9 },
+  chartTotals: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  chartTotal: { fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  busyRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  busyLabel: { width: 30, fontSize: 11, fontWeight: '700' },
+  busyTrack: { flex: 1, height: 8, borderRadius: 8, overflow: 'hidden' },
+  busyBar: { height: 8, borderRadius: 8 },
+  busyCount: { width: 22, textAlign: 'right', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   breakdown: { gap: 12 },
   breakdownItem: { gap: 6 },
   breakdownTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
