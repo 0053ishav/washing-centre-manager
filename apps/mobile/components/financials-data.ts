@@ -36,8 +36,7 @@ export function useFinancialData(supabase: SupabaseClient, workspaceId?: string)
           .order('paid_at', { ascending: false }),
         supabase.from('customers')
           .select('id, name, phone')
-          .eq('workspace_id', workspaceId!)
-          .is('archived_at', null),
+          .eq('workspace_id', workspaceId!),
       ]);
       if (washResult.error) throw washResult.error;
       if (paymentResult.error) throw paymentResult.error;
