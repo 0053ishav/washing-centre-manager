@@ -77,7 +77,7 @@ export default function FinancialOverviewScreen() {
     const statuses = (['completed', 'pending', 'in_progress', 'cancelled'] as const)
       .map(status => ({ label: statusName[status], count: activity.filter(w => w.status === status).length }));
     return {
-      completed, activity, revenue, collected, split, days, busiestDays, expenseTotal, profit: revenue - expenseTotal,
+      completed, activity, revenue, collected, split, days, busiestDays, expenseTotal, expenseCount: expenses.length, profit: revenue - expenseTotal,
       average: completed.length ? revenue / completed.length : 0,
       vehicles: countBy(completed.map(w => w.vehicle_category), 'Unspecified vehicle'),
       services: countBy(completed.map(w => w.service_name), 'Unspecified service'),
@@ -115,7 +115,7 @@ export default function FinancialOverviewScreen() {
             <Metric label="Wash revenue" value={money(metrics.revenue)} colors={colors} />
             <Metric label="Collected" value={money(metrics.collected)} colors={colors} />
             <Metric label="Expenses" value={money(metrics.expenseTotal)} colors={colors} />
-            <Metric label="Estimated profit" value={money(metrics.profit)} colors={colors} />
+            <Metric label="Estimated profit" value={metrics.expenseCount ? money(metrics.profit) : "Not recorded"} colors={colors} />
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
