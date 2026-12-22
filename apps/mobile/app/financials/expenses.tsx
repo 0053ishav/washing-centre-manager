@@ -65,7 +65,12 @@ export default function ExpensesScreen() {
   }
   useEffect(() => {
     if (params.add === '1') {
-      openNew();
+      setEditing(null);
+      setAmount('');
+      setCategory('cleaning_supplies');
+      setDate(localDate());
+      setDescription('');
+      setModalVisible(true);
       router.setParams({ add: undefined });
     }
   }, [params.add, router]);
