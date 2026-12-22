@@ -1,9 +1,34 @@
 import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme';
+
+function LegalLink({
+  label,
+  url,
+  colors,
+}: {
+  label: string;
+  url?: string;
+  colors: ReturnType<typeof useAppTheme>['colors'];
+}) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityState={{ disabled: !url }}
+      disabled={!url}
+      onPress={() => url && Linking.openURL(url)}
+      style={styles.legalLink}
+    >
+      <Text style={[styles.legalLabel, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.legalAction, { color: url ? colors.primary : colors.mutedText }]}>
+        {url ? 'View ↗' : 'Not configured'}
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function AboutScreen() {
   const router = useRouter();
@@ -11,6 +36,9 @@ export default function AboutScreen() {
   const { colors } = useAppTheme();
   const version = Constants.expoConfig?.version ?? 'Development build';
   const showSupport = params.section === 'support';
+  const privacyPolicyUrl = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim();
+  const termsOfServiceUrl = process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL?.trim();
+  const isWebUrl = (value?: string) => Boolean(value && /^https?:\\/\\//i.test(value));
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
@@ -61,7 +89,19 @@ export default function AboutScreen() {
                 <Text style={[styles.version, { color: colors.text }]}>Android</Text>
               </View>
             </View>
-            <Text style={[styles.note, { color: colors.mutedText }]}>Privacy and terms pages are not linked here until the legal operator details and publication review are complete.</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <LegalLink
+                label="Privacy Policy"
+                url={isWebUrl(privacyPolicyUrl) ? privacyPolicyUrl : undefined}
+                colors={colors}
+              />
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <LegalLink
+                label="Terms of Service"
+                url={isWebUrl(termsOfServiceUrl) ? termsOfServiceUrl : undefined}
+                colors={colors}
+              />
+            </View>
           </>
         )}
       </ScrollView>
@@ -85,5 +125,5 @@ const styles = StyleSheet.create({
   brandTitle: { fontSize: 19, fontWeight: '900' },
   versionRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   version: { fontSize: 13, fontWeight: '800' },
-  note: { fontSize: 11, lineHeight: 17, marginTop: 4 },
+  legalLink: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },\n  legalLabel: { fontSize: 14, fontWeight: '700' },\n  legalAction: { fontSize: 12, fontWeight: '700' },
 });
