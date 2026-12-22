@@ -125,5 +125,7 @@ const styles = StyleSheet.create({
   brandTitle: { fontSize: 19, fontWeight: '900' },
   versionRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   version: { fontSize: 13, fontWeight: '800' },
-  legalLink: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },\n  legalLabel: { fontSize: 14, fontWeight: '700' },\n  legalAction: { fontSize: 12, fontWeight: '700' },
+  legalLink: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  legalLabel: { fontSize: 14, fontWeight: '700' },
+  legalAction: { fontSize: 12, fontWeight: '700' },
 });
