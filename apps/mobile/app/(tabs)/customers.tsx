@@ -21,6 +21,7 @@ export default function CustomersScreen() {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const workspaceId = activeMembership?.workspace_id;
+  const canManage = activeMembership?.role !== 'viewer';
 
   const [search, setSearch] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
@@ -179,9 +180,11 @@ export default function CustomersScreen() {
             <Text style={[styles.title, { color: colors.text }]}>Customers</Text>
             <Text style={[styles.subtitle, { color: colors.mutedText }]}>Keep customer details ready for their next visit.</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={openNew} style={[styles.addButton, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>＋ Add</Text>
-          </Pressable>
+{canManage ? (
+            <Pressable accessibilityRole="button" onPress={openNew} style={[styles.addButton, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>＋ Add</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -219,7 +222,7 @@ export default function CustomersScreen() {
             <Text style={[styles.subtitle, { color: colors.mutedText }]}>
               {search.trim() ? 'Try another name or phone number.' : 'Save a customer’s name and phone number so you can find their details on a future visit.'}
             </Text>
-            {!search.trim() ? <Pressable onPress={openNew} style={[styles.emptyAction, { backgroundColor: colors.primary }]}><Text style={[styles.addButtonText, { color: colors.onPrimary }]}>＋ Add first customer</Text></Pressable> : null}
+            {canManage && !search.trim() ? <Pressable onPress={openNew} style={[styles.emptyAction, { backgroundColor: colors.primary }]}><Text style={[styles.addButtonText, { color: colors.onPrimary }]}>＋ Add first customer</Text></Pressable> : null}
           </View>
         ) : null}
 
@@ -228,19 +231,21 @@ export default function CustomersScreen() {
             <View style={[styles.avatar, { backgroundColor: colors.primary + '18' }]}>
               <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 17 }}>{customer.name.trim().slice(0, 1).toUpperCase()}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => openEdit(customer)} style={{ flex: 1, gap: 4 }}>
+            <Pressable accessibilityRole="button" onPress={canManage ? () => openEdit(customer) : undefined} style={{ flex: 1, gap: 4 }}>
               <Text style={[styles.customerName, { color: colors.text }]}>{customer.name}</Text>
               <Text style={[styles.subtitle, { color: colors.mutedText }]}>{customer.phone || 'No phone number'}</Text>
               {customer.notes ? <Text numberOfLines={2} style={[styles.note, { color: colors.mutedText }]}>{customer.notes}</Text> : null}
             </Pressable>
-            <View style={styles.actions}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${customer.name}`} hitSlop={7} onPress={() => openEdit(customer)}>
-                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Edit</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Archive ${customer.name}`} hitSlop={7} onPress={() => confirmArchive(customer)}>
-                <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '800' }}>Archive</Text>
-              </Pressable>
-            </View>
+{canManage ? (
+              <View style={styles.actions}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${customer.name}`} hitSlop={7} onPress={() => openEdit(customer)}>
+                  <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Edit</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Archive ${customer.name}`} hitSlop={7} onPress={() => confirmArchive(customer)}>
+                  <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '800' }}>Archive</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         ))}
       </ScrollView>

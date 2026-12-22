@@ -93,6 +93,7 @@ export default function WashDetailsScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+  const canManage = activeMembership?.role !== 'viewer';
   const categoryIconsQuery = useQuery({
     queryKey: ['workspace-vehicle-category-icons', workspaceId],
     enabled: Boolean(workspaceId),
@@ -296,7 +297,7 @@ export default function WashDetailsScreen() {
                 <Text style={[styles.muted, { color: colors.mutedText }]}>This wash was cancelled and is kept for your records.</Text>
               )}
 
-              {details.wash.status === 'pending' ? (
+              {canManage && details.wash.status === 'pending' ? (
                 <View style={styles.actionRow}>
                   <Pressable disabled={statusMutation.isPending} onPress={() => statusMutation.mutate('in_progress')} style={[styles.primaryButton, { backgroundColor: colors.primary, flex: 1 }]}>
                     <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Start wash</Text>
@@ -306,12 +307,12 @@ export default function WashDetailsScreen() {
                   </Pressable>
                 </View>
               ) : null}
-              {details.wash.status === 'in_progress' ? (
+              {canManage && details.wash.status === 'in_progress' ? (
                 <Pressable disabled={statusMutation.isPending} onPress={() => statusMutation.mutate('completed')} style={[styles.primaryButton, { backgroundColor: colors.primary }]}>
                   <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>✓  Mark as completed</Text>
                 </Pressable>
               ) : null}
-              {details.wash.status === 'pending' || details.wash.status === 'in_progress' ? (
+              {canManage && (details.wash.status === 'pending' || details.wash.status === 'in_progress') ? (
                 <Pressable disabled={statusMutation.isPending} onPress={confirmCancel} style={styles.cancelAction}>
                   <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>Cancel this wash</Text>
                 </Pressable>
@@ -341,7 +342,7 @@ export default function WashDetailsScreen() {
               <View style={[styles.progressTrack, { backgroundColor: colors.background }]}>
                 <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${paidPercent}%` }]} />
               </View>
-              {outstanding > 0 && details.wash.status !== 'cancelled' ? (
+              {canManage && outstanding > 0 && details.wash.status !== 'cancelled' ? (
                 <Pressable
                   onPress={() => {
                     setPaymentAmount(outstanding.toFixed(2));
@@ -354,7 +355,7 @@ export default function WashDetailsScreen() {
                 </Pressable>
               ) : null}
 
-              {paymentExpanded ? (
+              {canManage && paymentExpanded ? (
                 <View style={[styles.paymentForm, { borderColor: colors.border, backgroundColor: colors.background }]}>
                   <Text style={[styles.fieldLabel, { color: colors.text }]}>Amount received (₹)</Text>
                   <TextInput

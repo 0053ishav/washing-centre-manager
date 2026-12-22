@@ -53,6 +53,7 @@ export default function HomeScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+  const canManage = activeMembership?.role !== 'viewer';
   const [washToComplete, setWashToComplete] = useState<Wash | null>(null);
 
   const categoryIconsQuery = useQuery({
@@ -281,10 +282,12 @@ export default function HomeScreen() {
               />
             </View>
 
-            <View style={styles.sectionHeading}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick actions</Text>
-            </View>
-            <View style={styles.quickActions}>
+            {canManage ? (
+              <>
+                <View style={styles.sectionHeading}>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick actions</Text>
+                </View>
+                <View style={styles.quickActions}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Add new wash"
@@ -309,7 +312,9 @@ export default function HomeScreen() {
                   <Text style={[styles.quickActionHint, { color: colors.mutedText }]}>Record money spent</Text>
                 </View>
               </Pressable>
-            </View>
+                </View>
+              </>
+            ) : null}
 
             <View style={styles.sectionHeading}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash status</Text>
@@ -357,7 +362,7 @@ export default function HomeScreen() {
                       <Text style={[styles.washMeta, { color: colors.mutedText }]}>{statusLabel(wash.status)}</Text>
                     </View>
                   </Pressable>
-                  {wash.status !== 'completed' && wash.status !== 'cancelled' ? (
+                  {canManage && wash.status !== 'completed' && wash.status !== 'cancelled' ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={'Mark ' + wash.service_name + ' as completed'} disabled={completeMutation.isPending} onPress={() => setWashToComplete(wash)} hitSlop={6} style={[styles.completeButton, { backgroundColor: colors.primary, opacity: completeMutation.isPending ? 0.55 : 1 }]}>
                       <Text style={[styles.completeButtonText, { color: colors.onPrimary }]}>✓</Text>
                     </Pressable>
