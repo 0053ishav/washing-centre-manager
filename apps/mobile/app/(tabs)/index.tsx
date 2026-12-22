@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -55,6 +56,7 @@ function statusLabel(status: Wash['status']) {
 export default function HomeScreen() {
   const router = useRouter();
   const supabase = useSupabase();
+  const queryClient = useQueryClient();
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
@@ -121,6 +123,21 @@ export default function HomeScreen() {
         washPayments: (washPaymentsResult.data ?? []) as Payment[],
       };
     },
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: async (washId: string) => {
+      if (!workspaceId) throw new Error('No active workspace.');
+      const { error } = await supabase.from('wash_records').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', washId).eq('workspace_id', workspaceId).neq('status', 'cancelled');
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
+      ]);
+    },
+    onError: (error) => Alert.alert('Could not complete wash', error instanceof Error ? error.message : 'Please try again.'),
   });
 
   const onRefresh = useCallback(() => {
@@ -271,6 +288,11 @@ export default function HomeScreen() {
                     <Text style={[styles.washName, { color: colors.text }]}>{money(Number(wash.price))}</Text>
                     <Text style={[styles.washMeta, { color: colors.mutedText }]}>{statusLabel(wash.status)}</Text>
                   </View>
+                  {wash.status !== 'completed' && wash.status !== 'cancelled' ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Mark ' + wash.service_name + ' as completed'} disabled={completeMutation.isPending} onPress={() => completeMutation.mutate(wash.id)} hitSlop={6} style={[styles.completeButton, { backgroundColor: colors.primary, opacity: completeMutation.isPending ? 0.55 : 1 }]}>
+                      <Text style={[styles.completeButtonText, { color: colors.onPrimary }]}>✓</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ))
             )}
@@ -330,6 +352,8 @@ const styles = StyleSheet.create({
   washName: { fontSize: 14, fontWeight: '700' },
   washMeta: { fontSize: 10, textTransform: 'capitalize' },
   washAmount: { alignItems: 'flex-end', gap: 4, maxWidth: 92 },
+  completeButton: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  completeButtonText: { fontSize: 17, fontWeight: '900', lineHeight: 20 },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 7 },
   emptyTitle: { fontSize: 14, fontWeight: '700' },
   emptyHint: { fontSize: 12 },
