@@ -8,44 +8,205 @@ import { useAppTheme } from '@/theme';
 import FinancialsDateFilter from '@/components/FinancialsDateFilter';
 import { inRange, money, rangeFromParams, useFinancialData } from '@/components/financials-data';
 
-const methods=['cash','upi','card','other'] as const;
-const methodName:Record<string,string>={cash:'Cash',upi:'UPI',card:'Card',other:'Other'};
-export default function FinancialOverviewScreen(){
- const router=useRouter(); const params=useLocalSearchParams<{start?:string;end?:string}>();
- const initial=rangeFromParams(params.start,params.end); const [start,setStart]=useState(initial.start); const [end,setEnd]=useState(initial.end);
- const supabase=useSupabase(); const {activeMembership}=useWorkspace(); const {colors}=useAppTheme();
- const query=useFinancialData(supabase,activeMembership?.workspace_id);
- const metrics=useMemo(()=>{
-  const washes=(query.data?.washes??[]).filter(w=>w.status==='completed'&&inRange(w.completed_at,start,end));
-  const payments=(query.data?.payments??[]).filter(p=>inRange(p.paid_at,start,end)&&!p.reversed_at);
-  const revenue=washes.reduce((s,w)=>s+Number(w.price),0);
-  const split=methods.map(method=>({method,amount:payments.filter(p=>p.payment_method===method).reduce((s,p)=>s+Number(p.amount),0)}));
-  const totalDays=Math.max(1,Math.ceil((end.getTime()-start.getTime())/86400000));
-  const bucketCount=Math.min(7,totalDays);
-  const days=Array.from({length:bucketCount},(_,i)=>{const offset=Math.floor(i*totalDays/bucketCount);const nextOffset=Math.floor((i+1)*totalDays/bucketCount);const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+offset);const next=new Date(start.getFullYear(),start.getMonth(),start.getDate()+nextOffset);const amount=washes.filter(w=>inRange(w.completed_at,d,next)).reduce((s,w)=>s+Number(w.price),0);return {label:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),amount};});
-  return {washes,revenue,split,days,average:washes.length?revenue/washes.length:0};
- },[query.data,start,end]);
- const max=Math.max(...metrics.days.map(d=>d.amount),1);
- return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:colors.background}}>
-  <ScrollView contentContainerStyle={styles.container}>
-   <View style={styles.header}><Pressable onPress={()=>router.back()} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:26}}>‹</Text></Pressable><View style={{flex:1}}><Text style={[styles.title,{color:colors.text}]}>Overview</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Business performance</Text></View></View>
-   <FinancialsDateFilter start={start} end={end} onChange={(s,e)=>{setStart(s);setEnd(e);}}/>
-   {query.isPending?<ActivityIndicator color={colors.primary}/>:null}
-   {query.data?<><View style={styles.metrics}>
-    <Metric label="Completed washes" value={String(metrics.washes.length)} colors={colors}/>
-    <Metric label="Average per wash" value={money(metrics.average)} colors={colors}/>
-    <Metric label="Wash revenue" value={money(metrics.revenue)} colors={colors}/>
-   </View>
-   <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
-    <Text style={[styles.heading,{color:colors.text}]}>Revenue trend</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Completed wash value · selected period</Text>
-    <View style={styles.chart}>{metrics.days.map((d,i)=><View key={i} style={styles.barCol}><Text style={[styles.barValue,{color:colors.mutedText}]}>{d.amount?money(d.amount):'–'}</Text><View style={[styles.barTrack,{backgroundColor:colors.background}]}><View style={[styles.bar,{height:`${Math.max(d.amount/max*100,d.amount?5:0)}%`,backgroundColor:colors.primary}]}/></View><Text style={[styles.day,{color:colors.mutedText}]}>{d.label}</Text></View>)}</View>
-   </View>
-   <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
-    <Text style={[styles.heading,{color:colors.text}]}>Collections by payment method</Text>
-    {metrics.split.map((item,i)=><View key={item.method} style={[styles.methodRow,i>0&&{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.border}]}><Text style={[styles.method,{color:colors.text}]}>{methodName[item.method]}</Text><Text style={[styles.amount,{color:colors.text}]}>{money(item.amount)}</Text></View>)}
-   </View></>:null}
-  </ScrollView>
- </SafeAreaView>;
+const methods = ['cash', 'upi', 'card', 'other'] as const;
+const methodName: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', other: 'Other' };
+const statusName: Record<string, string> = { completed: 'Completed', pending: 'Pending', in_progress: 'In progress', cancelled: 'Cancelled' };
+
+type CountItem = { label: string; count: number };
+
+function countBy(values: (string | null | undefined)[], fallback: string): CountItem[] {
+  const counts = new Map<string, number>();
+  for (const raw of values) {
+    const label = raw?.trim() || fallback;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
 }
-function Metric({label,value,colors}:{label:string;value:string;colors:ReturnType<typeof useAppTheme>['colors']}){return <View style={[styles.metric,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.sub,{color:colors.mutedText}]}>{label}</Text><Text style={[styles.value,{color:colors.text}]}>{value}</Text></View>}
-const styles=StyleSheet.create({container:{padding:18,gap:14,paddingBottom:35},header:{flexDirection:'row',alignItems:'center',gap:12},back:{width:40,height:40,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},title:{fontSize:21,fontWeight:'800'},sub:{fontSize:11},metrics:{flexDirection:'row',gap:8},metric:{flex:1,borderWidth:1,borderRadius:13,padding:10,gap:7},value:{fontSize:15,fontWeight:'900',fontVariant:['tabular-nums']},card:{borderWidth:1,borderRadius:15,padding:14,gap:12},heading:{fontSize:15,fontWeight:'800'},chart:{height:170,flexDirection:'row',alignItems:'flex-end',gap:7},barCol:{flex:1,height:'100%',alignItems:'center',justifyContent:'flex-end',gap:6},barValue:{fontSize:8,fontVariant:['tabular-nums']},barTrack:{height:105,width:'100%',borderRadius:5,justifyContent:'flex-end',overflow:'hidden'},bar:{width:'100%',borderRadius:5},day:{fontSize:9},methodRow:{minHeight:42,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},method:{fontSize:12,fontWeight:'600'},amount:{fontSize:12,fontWeight:'800',fontVariant:['tabular-nums']}});
+
+export default function FinancialOverviewScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ start?: string; end?: string }>();
+  const initial = rangeFromParams(params.start, params.end);
+  const [start, setStart] = useState(initial.start);
+  const [end, setEnd] = useState(initial.end);
+  const supabase = useSupabase();
+  const { activeMembership } = useWorkspace();
+  const { colors } = useAppTheme();
+  const query = useFinancialData(supabase, activeMembership?.workspace_id);
+
+  const metrics = useMemo(() => {
+    const allWashes = query.data?.washes ?? [];
+    const completed = allWashes.filter(w => w.status === 'completed' && inRange(w.completed_at, start, end));
+    // Completed work is grouped by completion date; other statuses are grouped by creation date.
+    const activity = allWashes.filter(w => w.status === 'completed'
+      ? inRange(w.completed_at, start, end)
+      : inRange(w.created_at, start, end));
+    const payments = (query.data?.payments ?? []).filter(p => inRange(p.paid_at, start, end) && !p.reversed_at);
+    const revenue = completed.reduce((sum, wash) => sum + Number(wash.price), 0);
+    const collected = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+    const split = methods.map(method => ({
+      label: methodName[method],
+      amount: payments.filter(p => p.payment_method === method).reduce((sum, p) => sum + Number(p.amount), 0),
+    }));
+    const totalDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
+    const bucketCount = Math.min(7, totalDays);
+    const days = Array.from({ length: bucketCount }, (_, i) => {
+      const offset = Math.floor(i * totalDays / bucketCount);
+      const nextOffset = Math.floor((i + 1) * totalDays / bucketCount);
+      const dayStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+      const dayEnd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + nextOffset);
+      const amount = completed.filter(w => inRange(w.completed_at, dayStart, dayEnd)).reduce((sum, w) => sum + Number(w.price), 0);
+      return { label: dayStart.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), amount };
+    });
+    const statuses = (['completed', 'pending', 'in_progress', 'cancelled'] as const)
+      .map(status => ({ label: statusName[status], count: activity.filter(w => w.status === status).length }));
+    return {
+      completed, activity, revenue, collected, split, days,
+      average: completed.length ? revenue / completed.length : 0,
+      vehicles: countBy(completed.map(w => w.vehicle_category), 'Unspecified vehicle'),
+      services: countBy(completed.map(w => w.service_name), 'Unspecified service'),
+      statuses,
+    };
+  }, [query.data, start, end]);
+
+  const maxRevenue = Math.max(...metrics.days.map(day => day.amount), 1);
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/financials')} style={[styles.back, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <Text style={{ color: colors.text, fontSize: 26 }}>‹</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: colors.text }]}>Overview</Text>
+            <Text style={[styles.sub, { color: colors.mutedText }]}>Business performance</Text>
+          </View>
+        </View>
+        <FinancialsDateFilter start={start} end={end} onChange={(s, e) => { setStart(s); setEnd(e); }} />
+        {query.isPending ? <ActivityIndicator color={colors.primary} /> : null}
+        {query.error ? (
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={{ color: colors.danger, fontWeight: '700' }}>Couldn't load overview data.</Text>
+            <Pressable onPress={() => void query.refetch()}><Text style={{ color: colors.primary, fontWeight: '800' }}>Try again</Text></Pressable>
+          </View>
+        ) : null}
+        {query.data ? <>
+          <View style={styles.metrics}>
+            <Metric label="Completed washes" value={String(metrics.completed.length)} colors={colors} />
+            <Metric label="Average per wash" value={money(metrics.average)} colors={colors} />
+            <Metric label="Wash revenue" value={money(metrics.revenue)} colors={colors} />
+            <Metric label="Collected" value={money(metrics.collected)} colors={colors} />
+          </View>
+
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.heading, { color: colors.text }]}>Revenue trend</Text>
+            <Text style={[styles.sub, { color: colors.mutedText }]}>Completed wash value · selected period</Text>
+            <View style={styles.chart}>
+              {metrics.days.map((day, index) => <View key={index} style={styles.barCol}>
+                <Text numberOfLines={1} style={[styles.barValue, { color: colors.mutedText }]}>{day.amount ? money(day.amount) : '–'}</Text>
+                <View style={[styles.barTrack, { backgroundColor: colors.background }]}>
+                  <View style={[styles.bar, { height: `${Math.max(day.amount / maxRevenue * 100, day.amount ? 5 : 0)}%`, backgroundColor: colors.primary }]} />
+                </View>
+                <Text style={[styles.day, { color: colors.mutedText }]}>{day.label}</Text>
+              </View>)}
+            </View>
+          </View>
+
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.cardHeading}>
+              <Text style={[styles.heading, { color: colors.text }]}>What did we wash?</Text>
+              <Text style={[styles.sub, { color: colors.mutedText }]}>Completed washes</Text>
+            </View>
+            <Text style={[styles.subheading, { color: colors.mutedText }]}>By vehicle</Text>
+            <Breakdown items={metrics.vehicles} colors={colors} />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <Text style={[styles.subheading, { color: colors.mutedText }]}>By service</Text>
+            <Breakdown items={metrics.services} colors={colors} />
+          </View>
+
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.heading, { color: colors.text }]}>Collections by payment method</Text>
+            {metrics.split.map((item, index) => <View key={item.label} style={[styles.methodRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+              <Text style={[styles.method, { color: colors.text }]}>{item.label}</Text>
+              <Text style={[styles.amount, { color: colors.text }]}>{money(item.amount)}</Text>
+            </View>)}
+          </View>
+
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.heading, { color: colors.text }]}>Wash status</Text>
+            <Text style={[styles.sub, { color: colors.mutedText }]}>Completed washes use completion date; other statuses use creation date.</Text>
+            <View style={styles.statusGrid}>
+              {metrics.statuses.map(item => <View key={item.label} style={[styles.statusItem, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.statusCount, { color: colors.text }]}>{item.count}</Text>
+                <Text style={[styles.statusLabel, { color: colors.mutedText }]}>{item.label}</Text>
+              </View>)}
+            </View>
+          </View>
+        </> : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Metric({ label, value, colors }: { label: string; value: string; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  return <View style={[styles.metric, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <Text style={[styles.sub, { color: colors.mutedText }]}>{label}</Text>
+    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.value, { color: colors.text }]}>{value}</Text>
+  </View>;
+}
+
+function Breakdown({ items, colors }: { items: CountItem[]; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  if (!total) return <Text style={[styles.empty, { color: colors.mutedText }]}>No completed washes in this period.</Text>;
+  return <View style={styles.breakdown}>
+    {items.map(item => {
+      const percent = item.count / total * 100;
+      return <View key={item.label} style={styles.breakdownItem}>
+        <View style={styles.breakdownTop}>
+          <Text numberOfLines={1} style={[styles.breakdownLabel, { color: colors.text }]}>{item.label}</Text>
+          <Text style={[styles.breakdownCount, { color: colors.mutedText }]}>{item.count} · {Math.round(percent)}%</Text>
+        </View>
+        <View style={[styles.progressTrack, { backgroundColor: colors.background }]}>
+          <View style={[styles.progress, { width: `${percent}%`, backgroundColor: colors.primary }]} />
+        </View>
+      </View>;
+    })}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 18, gap: 14, paddingBottom: 35 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  back: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 21, fontWeight: '800' },
+  sub: { fontSize: 11 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  metric: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 13, padding: 11, gap: 7 },
+  value: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  card: { borderWidth: 1, borderRadius: 15, padding: 14, gap: 12 },
+  cardHeading: { gap: 3 },
+  heading: { fontSize: 15, fontWeight: '800' },
+  subheading: { fontSize: 12, fontWeight: '700', marginTop: 2 },
+  chart: { height: 170, flexDirection: 'row', alignItems: 'flex-end', gap: 7 },
+  barCol: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+  barValue: { fontSize: 8, fontVariant: ['tabular-nums'] },
+  barTrack: { height: 105, width: '100%', borderRadius: 5, justifyContent: 'flex-end', overflow: 'hidden' },
+  bar: { width: '100%', borderRadius: 5 },
+  day: { fontSize: 9 },
+  breakdown: { gap: 12 },
+  breakdownItem: { gap: 6 },
+  breakdownTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  breakdownLabel: { flex: 1, fontSize: 12, fontWeight: '600' },
+  breakdownCount: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  progressTrack: { height: 7, borderRadius: 10, overflow: 'hidden' },
+  progress: { height: 7, borderRadius: 10 },
+  separator: { height: StyleSheet.hairlineWidth, marginVertical: 2 },
+  empty: { fontSize: 12, paddingVertical: 5 },
+  methodRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  method: { fontSize: 12, fontWeight: '600' },
+  amount: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  statusGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statusItem: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 11, padding: 11, gap: 4 },
+  statusCount: { fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statusLabel: { fontSize: 11, fontWeight: '600' },
+});
