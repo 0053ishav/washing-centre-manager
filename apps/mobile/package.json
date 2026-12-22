@@ -53,5 +53,16 @@
     "eas:build:production": "pnpm dlx eas-cli build --platform android --profile production",
     "eas:build:production-apk": "pnpm dlx eas-cli build --platform android --profile production-apk"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "install": {
+      "exclude": [
+        "expo",
+        "expo-auth-session",
+        "expo-linking",
+        "expo-router",
+        "expo-splash-screen"
+      ]
+    }
+  }
 }
