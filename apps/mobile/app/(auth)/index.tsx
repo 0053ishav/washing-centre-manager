@@ -1,5 +1,5 @@
 import { AuthView } from '@clerk/expo/native-components';
-import { Text, View } from 'react-native';
+import { Image } from 'react-native';
 
 export default function AuthScreen() {
   return (
@@ -7,24 +7,16 @@ export default function AuthScreen() {
       isDismissible={false}
       mode="signInOrUp"
       logo={
-        <View
+        <Image
+          source={require('../../assets/images/icon.png')}
+          accessibilityLabel="Washing Centre Manager app logo"
+          resizeMode="contain"
           style={{
-            width: '100%',
-            alignItems: 'center',
-            paddingVertical: 8,
+            width: 56,
+            height: 56,
+            alignSelf: 'center',
           }}
-        >
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontSize: 20,
-              fontWeight: '700',
-              textAlign: 'center',
-            }}
-          >
-            Washing Centre Manager
-          </Text>
-        </View>
+        />
       }
     />
   );
