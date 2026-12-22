@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -37,6 +38,7 @@ function normalizeCategory(value: string) {
 }
 
 export default function ServicesScreen() {
+  const router = useRouter();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const { activeMembership } = useWorkspace();
@@ -195,7 +197,17 @@ export default function ServicesScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.title, { color: colors.text }]}>Wash services</Text>
+        <View style={styles.navigationHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.backIcon, { color: colors.text }]}>‹</Text>
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Wash services</Text>
+        </View>
         <Text style={[styles.subtitle, { color: colors.mutedText }]}>
           One service can cover multiple vehicle categories, sizes and colours. Set one price for the service.
         </Text>
@@ -331,7 +343,10 @@ export default function ServicesScreen() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
-  title: { fontSize: 25, fontWeight: '800' },
+  navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
+  backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
+  headerTitle: { fontSize: 21, fontWeight: '800' },
   subtitle: { fontSize: 13, lineHeight: 19 },
   form: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9, marginTop: 6 },
   label: { fontSize: 13, fontWeight: '800' },
