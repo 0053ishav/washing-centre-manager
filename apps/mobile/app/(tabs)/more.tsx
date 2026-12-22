@@ -6,7 +6,13 @@ import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
 export default function MoreScreen() {
   const router = useRouter(); const { signOut } = useClerk(); const { activeMembership } = useWorkspace(); const { colors } = useAppTheme();
-  const items = [{ title: 'Workspace', description: activeMembership?.workspace.name ?? 'Manage your workspace', route: '/(tabs)/workspace' as const }, { title: 'Appearance', description: 'System, light and dark theme', route: '/(tabs)/settings' as const }];
+  const items = [
+    ...(activeMembership?.role === 'owner'
+      ? [{ title: 'Wash services', description: 'Create and manage service prices', route: '/services' as const }]
+      : []),
+    { title: 'Workspace', description: activeMembership?.workspace.name ?? 'Manage your workspace', route: '/(tabs)/workspace' as const },
+    { title: 'Appearance', description: 'System, light and dark theme', route: '/(tabs)/settings' as const },
+  ];
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><View style={[styles.container, { backgroundColor: colors.background }]}><Text style={[styles.title, { color: colors.text }]}>More</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>Occasional workspace and app options.</Text>
     <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>{items.map((item, i) => <Pressable key={item.title} onPress={() => router.push(item.route)} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}><View style={{ flex: 1, gap: 4 }}><Text style={[styles.itemTitle, { color: colors.text }]}>{item.title}</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>{item.description}</Text></View><Text style={{ color: colors.mutedText, fontSize: 25 }}>›</Text></Pressable>)}</View>
     <Pressable onPress={() => void signOut()} style={[styles.signOut, { borderColor: colors.border }]}><Text style={{ color: colors.text, fontWeight: '700' }}>Sign out</Text></Pressable>
