@@ -133,7 +133,7 @@ export default function HomeScreen() {
         const { data: existingPayments, error: paymentsError } = await supabase
           .from('payments').select('amount').eq('workspace_id', workspaceId).eq('wash_record_id', washId).is('reversed_at', null);
         if (paymentsError) throw paymentsError;
-        const wash = washes.find((item) => item.id === washId);
+        const wash = query.data?.washes.find((item) => item.id === washId);
         if (!wash) throw new Error('Wash record not found. Refresh and try again.');
         const paidSoFar = (existingPayments ?? []).reduce((sum, payment) => sum + Number(payment.amount), 0);
         const due = Math.max(Number(wash.price) - paidSoFar, 0);
