@@ -209,13 +209,15 @@ export default function ExpensesScreen() {
             <Text style={[styles.dialogTitle, { color: colors.text }]}>{dialog?.title}</Text>
             <Text style={[styles.dialogMessage, { color: colors.mutedText }]}>{dialog?.message}</Text>
             <View style={styles.dialogActions}>
-              <Pressable
-                disabled={dialogBusy}
-                onPress={() => setDialog(null)}
-                style={[styles.dialogButton, { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1 }]}
-              >
-                <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>Cancel</Text>
-              </Pressable>
+              {dialog?.onConfirm ? (
+                <Pressable
+                  disabled={dialogBusy}
+                  onPress={() => setDialog(null)}
+                  style={[styles.dialogButton, { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1 }]}
+                >
+                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>Cancel</Text>
+                </Pressable>
+              ) : null}
               <Pressable
                 disabled={dialogBusy}
                 onPress={() => {
@@ -224,7 +226,9 @@ export default function ExpensesScreen() {
                     return;
                   }
                   setDialogBusy(true);
-                  void dialog.onConfirm().finally(() => setDialogBusy(false));
+                  void dialog.onConfirm()
+                    .catch((error) => setDialog({ title: 'Something went wrong', message: error instanceof Error ? error.message : 'Please try again.' }))
+                    .finally(() => setDialogBusy(false));
                 }}
                 style={[styles.dialogButton, { backgroundColor: dialog?.destructive ? colors.danger : colors.primary, opacity: dialogBusy ? 0.7 : 1 }]}
               >
