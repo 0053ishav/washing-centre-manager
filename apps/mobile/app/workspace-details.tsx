@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -16,6 +16,10 @@ export default function WorkspaceDetailsScreen() {
 
   const isOwner = activeMembership?.role === 'owner';
   const workspace = activeMembership?.workspace;
+
+  useEffect(() => {
+    setName(workspace?.name ?? '');
+  }, [workspace?.id, workspace?.name]);
 
   const save = async () => {
     const nextName = name.trim();
