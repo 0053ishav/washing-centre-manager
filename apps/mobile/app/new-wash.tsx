@@ -18,7 +18,6 @@ type Service = {
   price: number;
   icon_key: string;
 };
-type VehicleCategoryIcon = { category_key: string; icon_key: string };
 
 function categoryLabel(value: string) {
   return value.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
