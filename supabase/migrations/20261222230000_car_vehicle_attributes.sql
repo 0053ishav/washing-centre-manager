@@ -14,7 +14,11 @@ alter table public.vehicles
   add constraint vehicles_car_attributes_only_for_cars_check
     check (
       vehicle_category = 'car'
-      or (car_size is null and car_color is null)
+      or (
+        vehicle_category is distinct from 'car'
+        and car_size is null
+        and car_color is null
+      )
     );
 
 -- Keep vehicle creation and wash insertion atomic so a failed wash cannot leave
@@ -61,13 +65,13 @@ begin
     raise exception 'Car size and colour are only valid for cars' using errcode = '22023';
   end if;
 
-  select service.name
+  select wash_service.name
     into v_service_name
-    from public.wash_services as service
-   where service.id = p_wash_service_id
-     and service.workspace_id = p_workspace_id
-     and service.vehicle_category = p_vehicle_category
-     and service.archived_at is null;
+    from public.wash_services as wash_service
+   where wash_service.id = p_wash_service_id
+     and wash_service.workspace_id = p_workspace_id
+     and wash_service.vehicle_category = p_vehicle_category
+     and wash_service.archived_at is null;
 
   if v_service_name is null then
     raise exception 'Selected wash service is unavailable' using errcode = '22023';
@@ -133,8 +137,8 @@ begin
 
         update public.vehicles
            set vehicle_category = p_vehicle_category,
-               car_size = case when p_vehicle_category = 'car' then p_car_size else null end,
-               car_color = case when p_vehicle_category = 'car' then p_car_color else null end,
+               car_size = case when p_vehicle_category = 'car' then coalesce(p_car_size, car_size) else null end,
+               car_color = case when p_vehicle_category = 'car' then coalesce(p_car_color, car_color) else null end,
                archived_at = null
          where id = v_vehicle_id
            and workspace_id = p_workspace_id;
