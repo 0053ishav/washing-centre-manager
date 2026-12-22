@@ -295,7 +295,7 @@ export default function ServicesScreen() {
               </Text>
               {service.vehicle_categories.includes('car') ? (
                 <Text style={[styles.subtitle, { color: colors.mutedText }]}>
-                  Sizes: {service.car_sizes.map(categoryLabel).join(', ')} · Colours: {service.car_colors.map(categoryLabel).join(', ')}
+                  Sizes: {service.car_sizes.length ? service.car_sizes.map(categoryLabel).join(', ') : 'All sizes'} · Colours: {service.car_colors.length ? service.car_colors.map(categoryLabel).join(', ') : 'All colours'}
                 </Text>
               ) : null}
               <Text style={[styles.subtitle, { color: colors.mutedText }]}>₹{Number(service.price).toFixed(2)}</Text>
