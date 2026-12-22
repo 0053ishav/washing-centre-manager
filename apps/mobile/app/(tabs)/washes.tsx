@@ -48,7 +48,7 @@ export default function WashesScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open wash details for ${w.service_name}`}
-        onPress={() => router.push(`/wash/${w.id}`)}
+        onPress={() => router.push({ pathname: '/wash/[id]', params: { id: w.id } })}
         style={styles.rowContent}
       >
         <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}><Text style={styles.vehicleEmoji}>{getIconEmoji(categoryIcons[w.vehicle_category ?? ''] ?? defaultVehicleIcon(w.vehicle_category ?? ''))}</Text></View>
