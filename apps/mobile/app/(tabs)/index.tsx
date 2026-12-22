@@ -1,12 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
 
-type Wash = { id: string; service_name: string; price: number; status: string; created_at: string; vehicle_category: string | null };
+type Wash = {
+  id: string;
+  service_name: string;
+  price: number | string;
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  created_at: string;
+  vehicle_category: string | null;
+};
+
+type Payment = {
+  wash_record_id: string;
+  amount: number | string;
+  created_at: string;
+  reversed_at: string | null;
+};
 
 function vehicleIcon(category: string | null | undefined) {
   const icons: Record<string, string> = {
@@ -21,67 +44,289 @@ function vehicleIcon(category: string | null | undefined) {
   return icons[category ?? ''] ?? '🚘';
 }
 
+function money(value: number) {
+  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+}
+
+function statusLabel(status: Wash['status']) {
+  return status.replace('_', ' ');
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const supabase = useSupabase();
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+
   const query = useQuery({
-    queryKey: ['home-washes', workspaceId],
+    queryKey: ['home-dashboard', workspaceId],
     enabled: Boolean(workspaceId),
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: async () => {
-      const { data, error } = await supabase.from('wash_records')
+      // Use the device's local calendar day for the centre's daily report.
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const startIso = start.toISOString();
+      const endIso = end.toISOString();
+
+      const { data: washData, error: washError } = await supabase
+        .from('wash_records')
         .select('id, service_name, price, status, created_at, vehicle_category')
-        .eq('workspace_id', workspaceId!).order('created_at', { ascending: false }).limit(8);
-      if (error) throw error;
-      return (data ?? []) as Wash[];
+        .eq('workspace_id', workspaceId!)
+        .gte('created_at', startIso)
+        .lt('created_at', endIso)
+        .order('created_at', { ascending: false });
+      if (washError) throw washError;
+
+      const washes = (washData ?? []) as Wash[];
+      const washIds = washes.map((wash) => wash.id);
+
+      const paymentRequests = [
+        supabase
+          .from('payments')
+          .select('wash_record_id, amount, created_at, reversed_at')
+          .eq('workspace_id', workspaceId!)
+          .gte('created_at', startIso)
+          .lt('created_at', endIso)
+          .is('reversed_at', null),
+        washIds.length
+          ? supabase
+              .from('payments')
+              .select('wash_record_id, amount, created_at, reversed_at')
+              .eq('workspace_id', workspaceId!)
+              .in('wash_record_id', washIds)
+              .is('reversed_at', null)
+          : Promise.resolve({ data: [], error: null }),
+      ] as const;
+
+      const [todayPaymentsResult, washPaymentsResult] = await Promise.all(paymentRequests);
+      if (todayPaymentsResult.error) throw todayPaymentsResult.error;
+      if (washPaymentsResult.error) throw washPaymentsResult.error;
+
+      return {
+        washes,
+        todayPayments: (todayPaymentsResult.data ?? []) as Payment[],
+        washPayments: (washPaymentsResult.data ?? []) as Payment[],
+      };
     },
   });
-  const recentCount = query.data?.length ?? 0;
+
+  const onRefresh = useCallback(() => {
+    void query.refetch();
+  }, [query.refetch]);
+
+  const washes = query.data?.washes ?? [];
+  const todayPayments = query.data?.todayPayments ?? [];
+  const washPayments = query.data?.washPayments ?? [];
+  const paymentByWash = new Map<string, number>();
+  for (const payment of washPayments) {
+    paymentByWash.set(
+      payment.wash_record_id,
+      (paymentByWash.get(payment.wash_record_id) ?? 0) + Number(payment.amount),
+    );
+  }
+
+  const totalWashValue = washes.reduce(
+    (total, wash) => total + (wash.status === 'cancelled' ? 0 : Number(wash.price)),
+    0,
+  );
+  const collectedToday = todayPayments.reduce((total, payment) => total + Number(payment.amount), 0);
+  const outstanding = washes.reduce((total, wash) => {
+    if (wash.status === 'cancelled') return total;
+    return total + Math.max(Number(wash.price) - (paymentByWash.get(wash.id) ?? 0), 0);
+  }, 0);
+
+  const pendingCount = washes.filter((wash) => wash.status === 'pending').length;
+  const inProgressCount = washes.filter((wash) => wash.status === 'in_progress').length;
+  const completedCount = washes.filter((wash) => wash.status === 'completed').length;
+  const todayLabel = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-      <View>
-        <Text style={[styles.eyebrow, { color: colors.mutedText }]}>TODAY AT THE CENTRE</Text>
-        <Text style={[styles.title, { color: colors.text }]}>Good work starts here.</Text>
-      </View>
-      <View style={[styles.summary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View><Text style={[styles.meta, { color: colors.mutedText }]}>Latest wash records</Text><Text style={[styles.count, { color: colors.text }]}>{recentCount}</Text></View>
-        <Text style={[styles.meta, { color: colors.mutedText }]}>Latest activity</Text>
-      </View>
-      <Pressable onPress={() => router.push('/new-wash')} style={[styles.primary, { backgroundColor: colors.primary }]}>
-        <Text style={{ color: colors.onPrimary, fontSize: 16, fontWeight: '800' }}>＋  Record a wash</Text>
-      </Pressable>
-      <View style={styles.section}><Text style={[styles.sectionTitle, { color: colors.text }]}>Recent washes</Text><Pressable onPress={() => router.push('/(tabs)/washes')}><Text style={{ color: colors.primary, fontWeight: '700' }}>View all</Text></Pressable></View>
-      {query.isPending ? <ActivityIndicator color={colors.primary} /> : null}
-      {query.error ? <Text style={{ color: colors.danger }}>Couldn't load recent washes.</Text> : null}
-      {!query.isPending && !query.error && !query.data?.length ? (
-        <View style={[styles.empty, { borderColor: colors.border }]}><Text style={[styles.name, { color: colors.text }]}>No washes recorded yet</Text><Text style={[styles.meta, { color: colors.mutedText }]}>Record the first wash to start today's activity.</Text></View>
-      ) : null}
-      {query.data?.slice(0, 5).map(w => (
-        <View key={w.id} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}><Text style={styles.vehicleEmoji}>{vehicleIcon(w.vehicle_category)}</Text></View>
-          <View style={{ flex: 1, gap: 4 }}><Text style={[styles.name, { color: colors.text }]}>{w.service_name}</Text><Text style={[styles.meta, { color: colors.mutedText }]}>{(w.vehicle_category ?? 'Vehicle').toUpperCase()} · {new Date(w.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text></View>
-          <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={[styles.name, { color: colors.text }]}>₹{Number(w.price).toFixed(0)}</Text><Text style={[styles.meta, { color: colors.mutedText }]}>{w.status.replace('_', ' ')}</Text></View>
+      <ScrollView
+        contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={query.isRefetching && !query.isPending}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
+        <View style={styles.header}>
+          <View>
+            <Text style={[styles.eyebrow, { color: colors.mutedText }]}>WASH CENTRE</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Dashboard</Text>
+            <Text style={[styles.date, { color: colors.mutedText }]}>{todayLabel}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Record a new wash"
+            onPress={() => router.push('/new-wash')}
+            style={[styles.addButton, { backgroundColor: colors.primary }]}
+          >
+            <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>＋ New wash</Text>
+          </Pressable>
         </View>
-      ))}
-    </ScrollView>
+
+        {query.isPending ? (
+          <View style={styles.loading}><ActivityIndicator color={colors.primary} /></View>
+        ) : null}
+        {query.error ? (
+          <View style={[styles.errorCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <Text style={[styles.errorText, { color: colors.danger }]}>Couldn't load today's dashboard.</Text>
+            <Pressable onPress={onRefresh}><Text style={{ color: colors.primary, fontWeight: '700' }}>Try again</Text></Pressable>
+          </View>
+        ) : null}
+
+        {!query.isPending && !query.error ? (
+          <>
+            <View style={styles.sectionHeading}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Today's summary</Text>
+              <Text style={[styles.sectionHint, { color: colors.mutedText }]}>Live totals</Text>
+            </View>
+            <View style={styles.metricsGrid}>
+              <MetricCard
+                label="Washes today"
+                value={String(washes.length)}
+                hint="All recorded jobs"
+                colors={colors}
+              />
+              <MetricCard
+                label="Wash value"
+                value={money(totalWashValue)}
+                hint="Excludes cancelled jobs"
+                colors={colors}
+              />
+              <MetricCard
+                label="Collected today"
+                value={money(collectedToday)}
+                hint="Payments received today"
+                colors={colors}
+              />
+              <MetricCard
+                label="Outstanding"
+                value={money(outstanding)}
+                hint="Due on today's washes"
+                colors={colors}
+              />
+            </View>
+
+            <View style={styles.sectionHeading}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash status</Text>
+            </View>
+            <View style={[styles.statusPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <StatusItem label="Pending" count={pendingCount} colors={colors} />
+              <View style={[styles.statusDivider, { backgroundColor: colors.border }]} />
+              <StatusItem label="In progress" count={inProgressCount} colors={colors} />
+              <View style={[styles.statusDivider, { backgroundColor: colors.border }]} />
+              <StatusItem label="Completed" count={completedCount} colors={colors} />
+            </View>
+
+            <View style={styles.sectionHeading}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent washes</Text>
+              <Pressable onPress={() => router.push('/(tabs)/washes')}>
+                <Text style={[styles.viewAll, { color: colors.primary }]}>View all</Text>
+              </Pressable>
+            </View>
+
+            {!washes.length ? (
+              <View style={[styles.empty, { borderColor: colors.border }]}>
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>No washes recorded today</Text>
+                <Text style={[styles.emptyHint, { color: colors.mutedText }]}>Your new wash records will show up here.</Text>
+                <Pressable onPress={() => router.push('/new-wash')} style={[styles.emptyAction, { backgroundColor: colors.primary }]}>
+                  <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Record first wash</Text>
+                </Pressable>
+              </View>
+            ) : (
+              washes.slice(0, 5).map((wash) => (
+                <View key={wash.id} style={[styles.washRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                    <Text style={styles.vehicleEmoji}>{vehicleIcon(wash.vehicle_category)}</Text>
+                  </View>
+                  <View style={styles.washDetails}>
+                    <Text numberOfLines={1} style={[styles.washName, { color: colors.text }]}>{wash.service_name}</Text>
+                    <Text style={[styles.washMeta, { color: colors.mutedText }]}>
+                      {(wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                  </View>
+                  <View style={styles.washAmount}>
+                    <Text style={[styles.washName, { color: colors.text }]}>{money(Number(wash.price))}</Text>
+                    <Text style={[styles.washMeta, { color: colors.mutedText }]}>{statusLabel(wash.status)}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </>
+        ) : null}
+        <Text style={[styles.refreshHint, { color: colors.mutedText }]}>Pull down to refresh dashboard data.</Text>
+      </ScrollView>
     </SafeAreaView>
   );
 }
+
+function MetricCard({ label, value, hint, colors }: { label: string; value: string; hint: string; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  return (
+    <View style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.metricLabel, { color: colors.mutedText }]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, { color: colors.text }]}>{value}</Text>
+      <Text style={[styles.metricHint, { color: colors.mutedText }]}>{hint}</Text>
+    </View>
+  );
+}
+
+function StatusItem({ label, count, colors }: { label: string; count: number; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  return (
+    <View style={styles.statusItem}>
+      <Text style={[styles.statusCount, { color: colors.text }]}>{count}</Text>
+      <Text style={[styles.statusLabel, { color: colors.mutedText }]}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 18 },
-  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 7 },
-  title: { fontSize: 25, fontWeight: '800' },
-  summary: { borderWidth: 1, borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  meta: { fontSize: 12 }, count: { fontSize: 34, fontWeight: '800', marginTop: 4 },
-  primary: { minHeight: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  sectionTitle: { fontSize: 18, fontWeight: '800' },
-  row: { borderWidth: 1, borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  vehicleIcon: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  vehicleEmoji: { fontSize: 22 },
-  name: { fontSize: 15, fontWeight: '700' },
-  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 6 },
+  container: { flexGrow: 1, padding: 20, gap: 18, paddingBottom: 32 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.4, marginBottom: 5 },
+  title: { fontSize: 27, fontWeight: '800' },
+  date: { fontSize: 12, marginTop: 5 },
+  addButton: { minHeight: 43, paddingHorizontal: 13, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  addButtonText: { fontSize: 13, fontWeight: '800' },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
+  sectionTitle: { fontSize: 17, fontWeight: '800' },
+  sectionHint: { fontSize: 11 },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  metricCard: { width: '48%', flexGrow: 1, minHeight: 112, borderWidth: 1, borderRadius: 15, padding: 13, justifyContent: 'space-between', gap: 7 },
+  metricLabel: { fontSize: 11, fontWeight: '600' },
+  metricValue: { fontSize: 23, fontWeight: '800' },
+  metricHint: { fontSize: 10 },
+  statusPanel: { borderWidth: 1, borderRadius: 15, paddingVertical: 15, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
+  statusItem: { flex: 1, alignItems: 'center', gap: 4 },
+  statusCount: { fontSize: 21, fontWeight: '800' },
+  statusLabel: { fontSize: 10, textAlign: 'center' },
+  statusDivider: { width: 1, height: 30 },
+  viewAll: { fontSize: 13, fontWeight: '700' },
+  washRow: { borderWidth: 1, borderRadius: 13, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  vehicleIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  vehicleEmoji: { fontSize: 21 },
+  washDetails: { flex: 1, gap: 4 },
+  washName: { fontSize: 14, fontWeight: '700' },
+  washMeta: { fontSize: 10, textTransform: 'capitalize' },
+  washAmount: { alignItems: 'flex-end', gap: 4, maxWidth: 92 },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 7 },
+  emptyTitle: { fontSize: 14, fontWeight: '700' },
+  emptyHint: { fontSize: 12 },
+  emptyAction: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 10, marginTop: 5 },
+  loading: { paddingVertical: 24 },
+  errorCard: { borderWidth: 1, borderRadius: 13, padding: 15, gap: 10 },
+  errorText: { fontSize: 13, fontWeight: '600' },
+  refreshHint: { fontSize: 10, textAlign: 'center', marginTop: -5 },
 });
