@@ -19,7 +19,8 @@ export default function FinancialOutstandingScreen(){
   const map=new Map<string,DueGroup>();
   for(const wash of data.washes.filter(w=>w.status==='completed')){
    const due=Math.max(Number(wash.price)-(paid.get(wash.id)??0),0);if(due<=0.009)continue;
-   const linked=wash.customer_id?customer.get(wash.customer_id):undefined;
+   const customerId=wash.customer_id??(wash.vehicle_id?data.vehicleCustomerIds[wash.vehicle_id]:undefined);
+   const linked=customerId?customer.get(customerId):undefined;
    const key=linked?linked.id:`walkin-${wash.id}`;
    let group=map.get(key);
    if(!group){group={key,name:linked?.name||'Walk-in customer',phone:linked?.phone||null,total:0,washes:[]};map.set(key,group);}
