@@ -25,6 +25,10 @@ type Wash = {
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   created_at: string;
   vehicle_category: string | null;
+  vehicle_id: string | null;
+  customer_id: string | null;
+  customer_name?: string | null;
+  registration_number?: string | null;
 };
 
 type Payment = {
@@ -78,7 +82,7 @@ export default function HomeScreen() {
       const [washResult, todayPaymentsResult] = await Promise.all([
         supabase
           .from('wash_records')
-          .select('id, service_name, price, status, created_at, vehicle_category')
+          .select('id, service_name, price, status, created_at, vehicle_category, vehicle_id, customer_id')
           .eq('workspace_id', workspaceId!)
           .gte('created_at', startIso)
           .lt('created_at', endIso)
@@ -95,6 +99,29 @@ export default function HomeScreen() {
       if (todayPaymentsResult.error) throw todayPaymentsResult.error;
 
       const washes = (washResult.data ?? []) as Wash[];
+      const vehicleIds = [...new Set(washes.map((wash) => wash.vehicle_id).filter((id): id is string => Boolean(id)))];
+      const customerIds = [...new Set(washes.map((wash) => wash.customer_id).filter((id): id is string => Boolean(id)))];
+      const [vehiclesResult, customersResult] = await Promise.all([
+        vehicleIds.length
+          ? supabase.from('vehicles').select('id, registration_number, customer_id').eq('workspace_id', workspaceId!).in('id', vehicleIds)
+          : Promise.resolve({ data: [], error: null }),
+        customerIds.length
+          ? supabase.from('customers').select('id, name').eq('workspace_id', workspaceId!).in('id', customerIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (vehiclesResult.error) throw vehiclesResult.error;
+      if (customersResult.error) throw customersResult.error;
+      const vehicleById = new Map((vehiclesResult.data ?? []).map((vehicle) => [vehicle.id, vehicle]));
+      const customerById = new Map((customersResult.data ?? []).map((customer) => [customer.id, customer]));
+      const enrichedWashes = washes.map((wash) => {
+        const vehicle = wash.vehicle_id ? vehicleById.get(wash.vehicle_id) : null;
+        const customerId = wash.customer_id ?? vehicle?.customer_id ?? null;
+        return {
+          ...wash,
+          registration_number: vehicle?.registration_number ?? null,
+          customer_name: customerId ? customerById.get(customerId)?.name ?? null : null,
+        };
+      });
       const todayWashIds = washes
         .filter((wash) => wash.status !== 'cancelled')
         .map((wash) => wash.id);
@@ -109,7 +136,7 @@ export default function HomeScreen() {
       if (washPaymentsResult.error) throw washPaymentsResult.error;
 
       return {
-        washes,
+        washes: enrichedWashes,
         todayPayments: (todayPaymentsResult.data ?? []) as Payment[],
         washPayments: (washPaymentsResult.data ?? []) as Payment[],
       };
@@ -240,7 +267,7 @@ export default function HomeScreen() {
                 colors={colors}
               />
               <MetricCard
-                label="Wash value"
+                label="Today's wash value"
                 value={money(totalWashValue)}
                 hint="Excludes cancelled jobs"
                 colors={colors}
@@ -253,7 +280,7 @@ export default function HomeScreen() {
                 colors={colors}
               />
               <MetricCard
-                label="Due today"
+                label="Balance due today"
                 value={money(dueToday)}
                 hint="Unpaid balance on today's washes"
                 tone="danger"
@@ -302,7 +329,7 @@ export default function HomeScreen() {
                     <View style={styles.washDetails}>
                       <Text numberOfLines={1} style={[styles.washName, { color: colors.text }]}>{wash.service_name}</Text>
                       <Text style={[styles.washMeta, { color: colors.mutedText }]}>
-                        {(wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {wash.customer_name || wash.registration_number || (wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </Text>
                     </View>
                     <View style={styles.washAmount}>
