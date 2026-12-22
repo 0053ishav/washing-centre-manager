@@ -5,6 +5,16 @@ alter table public.wash_services
   add column car_size text,
   add column car_color text;
 
+drop index if exists public.wash_services_workspace_active_name_uidx;
+create unique index wash_services_workspace_active_variant_uidx
+  on public.wash_services (
+    workspace_id,
+    lower(btrim(name)),
+    coalesce(car_size, ''),
+    coalesce(car_color, '')
+  )
+  where archived_at is null;
+
 alter table public.wash_services
   add constraint wash_services_car_size_check
     check (car_size is null or car_size in ('small', 'big')),
