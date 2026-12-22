@@ -136,7 +136,7 @@ export default function MoreScreen() {
         >
           <Text style={{ color: colors.danger, fontSize: 15, fontWeight: '800' }}>Sign out</Text>
         </Pressable>
-        <Text style={[styles.footer, { color: colors.mutedText }]}>Car Wash Manager</Text>
+        <Text style={[styles.footer, { color: colors.mutedText }]}>Washing Center Manager</Text>
       </ScrollView>
     </SafeAreaView>
   );
