@@ -2,106 +2,61 @@ import { useClerk, useUser } from '@clerk/expo';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useWorkspace } from '@/providers/workspace-provider';
+import { useAppTheme } from '@/theme';
 
 export default function OverviewScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const { activeMembership } = useWorkspace();
+  const { colors } = useAppTheme();
 
   if (!activeMembership) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator />
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.eyebrow}>WASHING CENTRE MANAGER</Text>
-      <Text style={styles.title}>Welcome{user?.firstName ? `, ${user.firstName}` : ''}</Text>
-      <View style={styles.card}>
-        <Text style={styles.cardLabel}>ACTIVE WORKSPACE</Text>
-        <Text style={styles.workspaceName}>{activeMembership.workspace.name}</Text>
-        <Text style={styles.role}>Your role: {activeMembership.role}</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.eyebrow, { color: colors.mutedText }]}>WASHING CENTRE MANAGER</Text>
+      <Text style={[styles.title, { color: colors.text }]}>
+        Welcome{user?.firstName ? `, ${user.firstName}` : ''}
+      </Text>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.cardLabel, { color: colors.mutedText }]}>ACTIVE WORKSPACE</Text>
+        <Text style={[styles.workspaceName, { color: colors.text }]}>{activeMembership.workspace.name}</Text>
+        <Text style={[styles.role, { color: colors.mutedText }]}>Your role: {activeMembership.role}</Text>
       </View>
-      <Text style={styles.description}>
+      <Text style={[styles.description, { color: colors.mutedText }]}>
         Your workspace is connected. Customer, vehicle, wash, and payment workflows will be
         added on top of this authenticated foundation.
       </Text>
       <Pressable
         accessibilityRole="button"
         onPress={() => void signOut()}
-        style={styles.signOutButton}
+        style={[styles.signOutButton, { borderColor: colors.border }]}
       >
-        <Text style={styles.signOutText}>Sign out</Text>
+        <Text style={[styles.signOutText, { color: colors.text }]}>Sign out</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    gap: 18,
-    backgroundColor: '#f8fafc',
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eyebrow: {
-    color: '#64748b',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    marginTop: 12,
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    gap: 8,
-  },
-  cardLabel: {
-    color: '#64748b',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  workspaceName: {
-    color: '#0f172a',
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  role: {
-    color: '#475569',
-    textTransform: 'capitalize',
-  },
-  description: {
-    color: '#475569',
-    lineHeight: 22,
-  },
+  container: { flex: 1, padding: 24, gap: 18 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1.4, marginTop: 12 },
+  title: { fontSize: 28, fontWeight: '800' },
+  card: { borderRadius: 16, padding: 20, borderWidth: 1, gap: 8 },
+  cardLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  workspaceName: { fontSize: 20, fontWeight: '700' },
+  role: { textTransform: 'capitalize' },
+  description: { lineHeight: 22 },
   signOutButton: {
-    alignSelf: 'flex-start',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    marginTop: 'auto',
+    alignSelf: 'flex-start', borderRadius: 10, borderWidth: 1,
+    paddingHorizontal: 16, paddingVertical: 11, marginTop: 'auto',
   },
-  signOutText: {
-    color: '#0f172a',
-    fontWeight: '600',
-  },
+  signOutText: { fontWeight: '600' },
 });
