@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
+import { getIconEmoji } from '@/constants/icons';
 
 type ArchivedService = {
   id: string;
@@ -16,6 +17,7 @@ type ArchivedService = {
   price: number;
   description: string | null;
   archived_at: string | null;
+  icon_key: string;
 };
 
 function categoryLabel(value: string) {
@@ -36,7 +38,7 @@ export default function ArchivedServicesScreen() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('wash_services')
-        .select('id, name, vehicle_category, vehicle_categories, car_sizes, car_colors, price, description, archived_at')
+        .select('id, name, vehicle_category, vehicle_categories, car_sizes, car_colors, price, description, archived_at, icon_key')
         .eq('workspace_id', workspaceId!)
         .not('archived_at', 'is', null)
         .order('archived_at', { ascending: false });
@@ -114,6 +116,7 @@ export default function ArchivedServicesScreen() {
               style={[styles.serviceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
               <View style={styles.cardContent}>
+                <Text style={styles.serviceIcon}>{getIconEmoji(service.icon_key, '✨')}</Text>
                 <View style={styles.serviceDetails}>
                   <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
                   <Text style={[styles.meta, { color: colors.mutedText }]}>{applicability.join(' · ')}</Text>
@@ -166,6 +169,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 19 },
   serviceCard: { borderWidth: 1, borderRadius: 12, padding: 13 },
   cardContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  serviceIcon: { fontSize: 27 },
   serviceDetails: { flex: 1, minWidth: 0, gap: 4 },
   serviceName: { fontSize: 16, fontWeight: '800' },
   meta: { fontSize: 12, fontWeight: '600' },
