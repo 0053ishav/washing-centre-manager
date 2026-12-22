@@ -100,13 +100,13 @@ export default function ServicesScreen() {
     queryFn: async () => {
       const { data, error } = await supabase.from('workspace_vehicle_categories').select('category_key, icon_key').eq('workspace_id', workspaceId!);
       if (error) throw error;
-      return (data ?? []) as VehicleCategoryIcon[];
+      return Object.fromEntries((data ?? []).map((item) => [item.category_key, item.icon_key])) as Record<string, string>;
     },
   });
 
   const resolvedCategoryIcons = {
     ...Object.fromEntries(DEFAULT_CATEGORIES.map((category) => [category, defaultVehicleIcon(category)])),
-    ...Object.fromEntries((categoryIconsQuery.data ?? []).map((item) => [item.category_key, item.icon_key])),
+    ...(categoryIconsQuery.data ?? {}),
     ...categoryIcons,
   };
 
