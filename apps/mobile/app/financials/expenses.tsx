@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
@@ -36,6 +36,14 @@ export default function ExpensesScreen() {
   const [date, setDate] = useState(localDate());
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
+  const [dialog, setDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    destructive?: boolean;
+    onConfirm?: () => Promise<void>;
+  } | null>(null);
+  const [dialogBusy, setDialogBusy] = useState(false);
   const supabase = useSupabase();
   const { userId } = useAuth();
   const { activeMembership } = useWorkspace();
@@ -86,15 +94,15 @@ export default function ExpensesScreen() {
   async function saveExpense() {
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      Alert.alert('Enter a valid amount', 'Expense amount must be greater than zero.');
+      setDialog({ title: 'Enter a valid amount', message: 'Expense amount must be greater than zero.' });
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T12:00:00`).getTime())) {
-      Alert.alert('Check the date', 'Use the YYYY-MM-DD format.');
+      setDialog({ title: 'Check the date', message: 'Use the YYYY-MM-DD format.' });
       return;
     }
     if (!workspaceId || !userId) {
-      Alert.alert('Unable to save', 'Your workspace or account is not ready. Try again.');
+      setDialog({ title: 'Unable to save', message: 'Your workspace or account is not ready. Try again.' });
       return;
     }
     setSaving(true);
@@ -110,21 +118,29 @@ export default function ExpensesScreen() {
       : await supabase.from('expenses').insert({ ...payload, workspace_id: workspaceId, created_by: userId });
     setSaving(false);
     if (result.error) {
-      Alert.alert('Could not save expense', result.error.message);
+      setDialog({ title: 'Could not save expense', message: result.error.message });
       return;
     }
     setModalVisible(false);
     await queryClient.invalidateQueries({ queryKey: ['financial-data', workspaceId] });
   }
   function confirmDelete(item: FinancialExpense) {
-    Alert.alert('Delete expense?', `${categoryLabel(item.category)} · ${money(Number(item.amount))} will be removed from your expense records.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { void (async () => {
-        const { error } = await supabase.from('expenses').delete().eq('id', item.id).eq('workspace_id', workspaceId!);
-        if (error) { Alert.alert('Could not delete expense', error.message); return; }
+    setDialog({
+      title: 'Delete expense?',
+      message: `${categoryLabel(item.category)} · ${money(Number(item.amount))} will be removed from your expense records.`,
+      confirmLabel: 'Delete expense',
+      destructive: true,
+      onConfirm: async () => {
+        if (!workspaceId) return;
+        const { error } = await supabase.from('expenses').delete().eq('id', item.id).eq('workspace_id', workspaceId);
+        if (error) {
+          setDialog({ title: 'Could not delete expense', message: error.message });
+          return;
+        }
+        setDialog(null);
         await queryClient.invalidateQueries({ queryKey: ['financial-data', workspaceId] });
-      })(); } },
-    ]);
+      },
+    });
   }
 
   return (
@@ -177,6 +193,49 @@ export default function ExpensesScreen() {
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={Boolean(dialog)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !dialogBusy && setDialog(null)}
+      >
+        <View style={styles.dialogBackdrop}>
+          <View style={[styles.dialogCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.dialogIcon, { backgroundColor: dialog?.destructive ? colors.danger + '18' : colors.primary + '18' }]}>
+              <Text style={{ color: dialog?.destructive ? colors.danger : colors.primary, fontSize: 22, fontWeight: '900' }}>
+                {dialog?.destructive ? '!' : 'i'}
+              </Text>
+            </View>
+            <Text style={[styles.dialogTitle, { color: colors.text }]}>{dialog?.title}</Text>
+            <Text style={[styles.dialogMessage, { color: colors.mutedText }]}>{dialog?.message}</Text>
+            <View style={styles.dialogActions}>
+              <Pressable
+                disabled={dialogBusy}
+                onPress={() => setDialog(null)}
+                style={[styles.dialogButton, { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1 }]}
+              >
+                <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={dialogBusy}
+                onPress={() => {
+                  if (!dialog?.onConfirm) {
+                    setDialog(null);
+                    return;
+                  }
+                  setDialogBusy(true);
+                  void dialog.onConfirm().finally(() => setDialogBusy(false));
+                }}
+                style={[styles.dialogButton, { backgroundColor: dialog?.destructive ? colors.danger : colors.primary, opacity: dialogBusy ? 0.7 : 1 }]}
+              >
+                {dialogBusy
+                  ? <ActivityIndicator color="#FFFFFF" />
+                  : <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{dialog?.confirmLabel ?? 'Okay'}</Text>}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -194,6 +253,13 @@ const styles = StyleSheet.create({
   emptyCard: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 9 }, emptyTitle: { fontSize: 14, fontWeight: '800' }, emptyAction: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 2 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }, modal: { maxHeight: '88%', borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, padding: 18, gap: 15 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, modalTitle: { fontSize: 18, fontWeight: '900' }, field: { gap: 7 }, label: { fontSize: 12, fontWeight: '800' },
+  dialogBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dialogCard: { width: '100%', maxWidth: 360, borderWidth: 1, borderRadius: 20, padding: 20, alignItems: 'center', gap: 11 },
+  dialogIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  dialogTitle: { fontSize: 17, fontWeight: '900', textAlign: 'center' },
+  dialogMessage: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  dialogActions: { flexDirection: 'row', width: '100%', gap: 9, marginTop: 8 },
+  dialogButton: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   input: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14 }, noteInput: { minHeight: 76, textAlignVertical: 'top' }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 8 }, saveButton: { minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
