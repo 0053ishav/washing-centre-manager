@@ -160,6 +160,7 @@ function RootLayoutNav() {
         <Stack.Screen name="workspace-error" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="new-wash" options={{ title: "New wash" }} />
+        <Stack.Screen name="wash/[id]" options={{ title: "Wash details" }} />
         <Stack.Screen name="services" options={{ title: "Manage services" }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
