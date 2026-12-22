@@ -228,14 +228,6 @@ export default function HomeScreen() {
             <Text style={[styles.title, { color: colors.text }]}>Dashboard</Text>
             <Text style={[styles.date, { color: colors.mutedText }]}>{todayLabel}</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Record a new wash"
-            onPress={() => router.push('/new-wash')}
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-          >
-            <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>＋ New wash</Text>
-          </Pressable>
         </View>
 
         {query.isPending ? (
@@ -311,9 +303,6 @@ export default function HomeScreen() {
               <View style={[styles.empty, { borderColor: colors.border }]}>
                 <Text style={[styles.emptyTitle, { color: colors.text }]}>No washes recorded today</Text>
                 <Text style={[styles.emptyHint, { color: colors.mutedText }]}>Your new wash records will show up here.</Text>
-                <Pressable onPress={() => router.push('/new-wash')} style={[styles.emptyAction, { backgroundColor: colors.primary }]}>
-                  <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Record first wash</Text>
-                </Pressable>
               </View>
             ) : (
               washes.slice(0, 5).map((wash) => (
@@ -359,6 +348,14 @@ export default function HomeScreen() {
           if (washToComplete) completeMutation.mutate({ washId: washToComplete.id, paid, method });
         }}
       />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add new wash"
+        onPress={() => router.push('/new-wash')}
+        style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.text }]}
+      >
+        <Text style={[styles.fabIcon, { color: colors.onPrimary }]}>＋</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -386,13 +383,13 @@ function StatusItem({ label, count, tone, colors }: { label: string; count: numb
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 24 },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 96 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 3 },
   title: { fontSize: 24, fontWeight: '800' },
   date: { fontSize: 11, marginTop: 3 },
-  addButton: { minHeight: 38, paddingHorizontal: 11, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  addButtonText: { fontSize: 12, fontWeight: '800' },
+  fab: { position: 'absolute', right: 18, bottom: 18, width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', elevation: 7, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 5 },
+  fabIcon: { fontSize: 34, fontWeight: '500', lineHeight: 38, marginTop: -2 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 1 },
   sectionTitle: { fontSize: 15, fontWeight: '800' },
   sectionHint: { fontSize: 10 },
@@ -421,7 +418,6 @@ const styles = StyleSheet.create({
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 7 },
   emptyTitle: { fontSize: 14, fontWeight: '700' },
   emptyHint: { fontSize: 12 },
-  emptyAction: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 10, marginTop: 5 },
   loading: { paddingVertical: 24 },
   errorCard: { borderWidth: 1, borderRadius: 13, padding: 15, gap: 10 },
   errorText: { fontSize: 13, fontWeight: '600' },
