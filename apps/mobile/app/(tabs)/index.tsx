@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,7 @@ import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
 import { defaultVehicleIcon, getIconEmoji } from '@/constants/icons';
+import CompleteWashModal, { type CompletionPaymentMethod } from '@/components/CompleteWashModal';
 
 type Wash = {
   id: string;
@@ -48,6 +49,7 @@ export default function HomeScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+  const [washToComplete, setWashToComplete] = useState<Wash | null>(null);
 
   const categoryIconsQuery = useQuery({
     queryKey: ['workspace-vehicle-category-icons', workspaceId],
@@ -125,12 +127,28 @@ export default function HomeScreen() {
   });
 
   const completeMutation = useMutation({
-    mutationFn: async (washId: string) => {
+    mutationFn: async ({ washId, paid, method }: { washId: string; paid: boolean; method: CompletionPaymentMethod }) => {
       if (!workspaceId) throw new Error('No active workspace.');
+      if (paid) {
+        const { data: existingPayments, error: paymentsError } = await supabase
+          .from('payments').select('amount').eq('workspace_id', workspaceId).eq('wash_record_id', washId).is('reversed_at', null);
+        if (paymentsError) throw paymentsError;
+        const wash = washes.find((item) => item.id === washId);
+        if (!wash) throw new Error('Wash record not found. Refresh and try again.');
+        const paidSoFar = (existingPayments ?? []).reduce((sum, payment) => sum + Number(payment.amount), 0);
+        const due = Math.max(Number(wash.price) - paidSoFar, 0);
+        if (due > 0) {
+          const { error: insertError } = await supabase.from('payments').insert({
+            workspace_id: workspaceId, wash_record_id: washId, amount: due, payment_method: method,
+          });
+          if (insertError) throw insertError;
+        }
+      }
       const { error } = await supabase.from('wash_records').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', washId).eq('workspace_id', workspaceId).neq('status', 'cancelled');
       if (error) throw error;
     },
     onSuccess: async () => {
+      setWashToComplete(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
@@ -295,7 +313,7 @@ export default function HomeScreen() {
                     </View>
                   </Pressable>
                   {wash.status !== 'completed' && wash.status !== 'cancelled' ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={'Mark ' + wash.service_name + ' as completed'} disabled={completeMutation.isPending} onPress={() => completeMutation.mutate(wash.id)} hitSlop={6} style={[styles.completeButton, { backgroundColor: colors.primary, opacity: completeMutation.isPending ? 0.55 : 1 }]}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Mark ' + wash.service_name + ' as completed'} disabled={completeMutation.isPending} onPress={() => setWashToComplete(wash)} hitSlop={6} style={[styles.completeButton, { backgroundColor: colors.primary, opacity: completeMutation.isPending ? 0.55 : 1 }]}>
                       <Text style={[styles.completeButtonText, { color: colors.onPrimary }]}>✓</Text>
                     </Pressable>
                   ) : null}
@@ -306,6 +324,15 @@ export default function HomeScreen() {
         ) : null}
         <Text style={[styles.refreshHint, { color: colors.mutedText }]}>Pull down to refresh dashboard data.</Text>
       </ScrollView>
+      <CompleteWashModal
+        visible={Boolean(washToComplete)}
+        washLabel={washToComplete?.service_name}
+        loading={completeMutation.isPending}
+        onClose={() => setWashToComplete(null)}
+        onConfirm={(paid, method) => {
+          if (washToComplete) completeMutation.mutate({ washId: washToComplete.id, paid, method });
+        }}
+      />
     </SafeAreaView>
   );
 }
