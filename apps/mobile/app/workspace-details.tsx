@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import { useSupabase } from '@/providers/supabase-provider';
@@ -56,7 +57,7 @@ export default function WorkspaceDetailsScreen() {
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Workspace unavailable</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Workspace unavailable</Text>
           <Text style={{ color: colors.mutedText }}>No active workspace is selected.</Text>
         </View>
       </SafeAreaView>
@@ -66,10 +67,17 @@ export default function WorkspaceDetailsScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={{ color: colors.text, fontSize: 22 }}>‹</Text>
-        </Pressable>
-        <Text style={[styles.title, { color: colors.text }]}>Workspace</Text>
+        <View style={styles.navigationHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.backIcon, { color: colors.text }]}>‹</Text>
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>{"Workspace"}</Text>
+        </View>
         <Text style={[styles.subtitle, { color: colors.mutedText }]}>Business details and workspace access.</Text>
 
         <View style={[styles.identity, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -125,8 +133,10 @@ export default function WorkspaceDetailsScreen() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
-  back: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '900' },
+  navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
+  backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
+  headerTitle: { fontSize: 21, fontWeight: '800' },
   subtitle: { fontSize: 13, lineHeight: 19 },
   identity: { minHeight: 82, borderWidth: 1, borderRadius: 14, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 8 },
   icon: { width: 48, height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
