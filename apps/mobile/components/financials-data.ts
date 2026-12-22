@@ -63,7 +63,8 @@ export function inRange(value: string | null | undefined, start: Date, end: Date
 }
 
 export function money(value: number) {
-  return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const formatted = Math.abs(value).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return value < 0 ? `−₹${formatted}` : `₹${formatted}`;
 }
 
 export function rangeFromParams(start?: string, end?: string) {
