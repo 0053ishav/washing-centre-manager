@@ -93,6 +93,16 @@ export default function WashDetailsScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+  const categoryIconsQuery = useQuery({
+    queryKey: ['workspace-vehicle-category-icons', workspaceId],
+    enabled: Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workspace_vehicle_categories').select('category_key, icon_key').eq('workspace_id', workspaceId!);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((item) => [item.category_key, item.icon_key])) as Record<string, string>;
+    },
+  });
+  const categoryIcons = categoryIconsQuery.data ?? {};
 
   const [paymentExpanded, setPaymentExpanded] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -182,9 +192,11 @@ export default function WashDetailsScreen() {
 
   const paymentMutation = useMutation({
     mutationFn: async () => {
-      if (!workspaceId || !id || !details) throw new Error('Wash record is unavailable.');
+      const currentDetails = query.data;
+      if (!workspaceId || !id || !currentDetails) throw new Error('Wash record is unavailable.');
       const amount = Number(paymentAmount);
-      const outstanding = Math.max(Number(details.wash.price) - paidTotal, 0);
+      const currentPaidTotal = currentDetails.payments.reduce((sum, payment) => sum + (payment.reversed_at ? 0 : Number(payment.amount)), 0);
+      const outstanding = Math.max(Number(currentDetails.wash.price) - currentPaidTotal, 0);
       if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter a valid payment amount.');
       if (amount > outstanding + 0.001) throw new Error('Payment cannot be greater than the outstanding balance.');
 
@@ -255,7 +267,7 @@ export default function WashDetailsScreen() {
             <View style={[styles.statusCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.statusTop}>
                 <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <Text style={styles.vehicleEmoji}>{getIconEmoji(defaultVehicleIcon(details.wash.vehicle_category ?? ''))}</Text>
+                  <Text style={styles.vehicleEmoji}>{getIconEmoji(categoryIcons[details.wash.vehicle_category ?? ''] ?? defaultVehicleIcon(details.wash.vehicle_category ?? ''))}</Text>
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={[styles.serviceName, { color: colors.text }]}>{details.wash.service_name}</Text>
