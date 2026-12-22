@@ -100,18 +100,19 @@ export default function HomeScreen() {
 
       const washes = (washResult.data ?? []) as Wash[];
       const vehicleIds = [...new Set(washes.map((wash) => wash.vehicle_id).filter((id): id is string => Boolean(id)))];
-      const customerIds = [...new Set(washes.map((wash) => wash.customer_id).filter((id): id is string => Boolean(id)))];
-      const [vehiclesResult, customersResult] = await Promise.all([
-        vehicleIds.length
-          ? supabase.from('vehicles').select('id, registration_number, customer_id').eq('workspace_id', workspaceId!).in('id', vehicleIds)
-          : Promise.resolve({ data: [], error: null }),
-        customerIds.length
-          ? supabase.from('customers').select('id, name').eq('workspace_id', workspaceId!).in('id', customerIds)
-          : Promise.resolve({ data: [], error: null }),
-      ]);
+      const vehiclesResult = vehicleIds.length
+        ? await supabase.from('vehicles').select('id, registration_number, customer_id').eq('workspace_id', workspaceId!).in('id', vehicleIds)
+        : { data: [], error: null };
       if (vehiclesResult.error) throw vehiclesResult.error;
-      if (customersResult.error) throw customersResult.error;
       const vehicleById = new Map((vehiclesResult.data ?? []).map((vehicle) => [vehicle.id, vehicle]));
+      const customerIds = [...new Set([
+        ...washes.map((wash) => wash.customer_id),
+        ...(vehiclesResult.data ?? []).map((vehicle) => vehicle.customer_id),
+      ].filter((id): id is string => Boolean(id)))];
+      const customersResult = customerIds.length
+        ? await supabase.from('customers').select('id, name').eq('workspace_id', workspaceId!).in('id', customerIds)
+        : { data: [], error: null };
+      if (customersResult.error) throw customersResult.error;
       const customerById = new Map((customersResult.data ?? []).map((customer) => [customer.id, customer]));
       const enrichedWashes = washes.map((wash) => {
         const vehicle = wash.vehicle_id ? vehicleById.get(wash.vehicle_id) : null;
@@ -329,7 +330,7 @@ export default function HomeScreen() {
                     <View style={styles.washDetails}>
                       <Text numberOfLines={1} style={[styles.washName, { color: colors.text }]}>{wash.service_name}</Text>
                       <Text style={[styles.washMeta, { color: colors.mutedText }]}>
-                        {wash.customer_name || wash.registration_number || (wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {wash.customer_name ? [wash.customer_name, wash.registration_number].filter(Boolean).join(' · ') : wash.registration_number || (wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </Text>
                     </View>
                     <View style={styles.washAmount}>
