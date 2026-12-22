@@ -1,6 +1,6 @@
 import { useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -35,7 +35,15 @@ export default function AccountScreen() {
         <Text style={[styles.subtitle, { color: colors.mutedText }]}>Your sign-in identity and workspace access.</Text>
 
         <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.avatarText, { color: colors.onPrimary }]}>{name.slice(0, 1).toUpperCase()}</Text>
+          {isLoaded && user?.imageUrl ? (
+            <Image
+              accessibilityLabel="Profile photo"
+              source={{ uri: user.imageUrl }}
+              style={styles.avatarImage}
+            />
+          ) : (
+            <Text style={[styles.avatarText, { color: colors.onPrimary }]}>{name.slice(0, 1).toUpperCase()}</Text>
+          )}
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -75,6 +83,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 19 },
   avatar: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginVertical: 12 },
   avatarText: { fontSize: 28, fontWeight: '900' },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 34 },
   card: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
   field: { padding: 16, gap: 6 },
   label: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
