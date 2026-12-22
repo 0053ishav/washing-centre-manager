@@ -8,15 +8,30 @@ import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
 
 type Category = 'car' | 'bike' | 'other';
-type CarSize = 'small' | 'big';
-type CarColor = 'white' | 'black' | 'other';
-type Service = { id: string; name: string; vehicle_category: Category; description: string | null; price: number };
+type Service = {
+  id: string;
+  name: string;
+  vehicle_category: Category;
+  car_size: 'small' | 'big' | null;
+  car_color: 'white' | 'black' | 'other' | null;
+  description: string | null;
+  price: number;
+};
 
 const CATEGORIES: { value: Category; label: string }[] = [
   { value: 'car', label: 'Car' },
   { value: 'bike', label: 'Bike' },
   { value: 'other', label: 'Other' },
 ];
+
+function serviceVariant(service: Service) {
+  if (service.vehicle_category !== 'car' || !service.car_size || !service.car_color) return null;
+  const size = service.car_size === 'small' ? 'Small' : 'Big';
+  const colour = service.car_color === 'other'
+    ? 'Other colour'
+    : service.car_color[0].toUpperCase() + service.car_color.slice(1);
+  return `${size} · ${colour}`;
+}
 
 export default function NewWashScreen() {
   const router = useRouter();
@@ -28,12 +43,9 @@ export default function NewWashScreen() {
 
   const [category, setCategory] = useState<Category>('car');
   const [serviceId, setServiceId] = useState<string | null>(null);
-  const [price, setPrice] = useState('');
   const [notes, setNotes] = useState('');
   const [vehicleDetailsExpanded, setVehicleDetailsExpanded] = useState(false);
   const [registrationNumber, setRegistrationNumber] = useState('');
-  const [carSize, setCarSize] = useState<CarSize | null>(null);
-  const [carColor, setCarColor] = useState<CarColor | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const servicesQuery = useQuery({
@@ -42,11 +54,13 @@ export default function NewWashScreen() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('wash_services')
-        .select('id, name, vehicle_category, description, price')
+        .select('id, name, vehicle_category, car_size, car_color, description, price')
         .eq('workspace_id', workspaceId!)
         .eq('vehicle_category', category)
         .is('archived_at', null)
-        .order('name');
+        .order('name')
+        .order('car_size')
+        .order('car_color');
       if (error) throw error;
       return (data ?? []) as Service[];
     },
@@ -60,18 +74,13 @@ export default function NewWashScreen() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!workspaceId || !selectedService) throw new Error('Select a service before saving.');
-      const amount = Number(price);
-      if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid price.');
-
       const { error } = await supabase.rpc('create_wash_with_vehicle', {
         p_workspace_id: workspaceId,
         p_wash_service_id: selectedService.id,
-        p_price: amount,
+        p_price: selectedService.price,
         p_vehicle_category: category,
         p_notes: notes.trim() || null,
         p_registration_number: registrationNumber.trim() || null,
-        p_car_size: category === 'car' ? carSize : null,
-        p_car_color: category === 'car' ? carColor : null,
       });
       if (error) throw error;
     },
@@ -88,45 +97,15 @@ export default function NewWashScreen() {
   const chooseCategory = (next: Category) => {
     setCategory(next);
     setServiceId(null);
-    setPrice('');
     setErrorMessage(null);
-    if (next !== 'car') {
-      setCarSize(null);
-      setCarColor(null);
-    }
   };
-
-  const renderChoice = <T extends string>(
-    value: T,
-    selected: T | null,
-    onSelect: (next: T) => void,
-    label: string,
-  ) => (
-    <Pressable
-      key={value}
-      onPress={() => onSelect(value)}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected === value }}
-      style={[
-        styles.detailChoice,
-        {
-          backgroundColor: selected === value ? colors.primary : colors.background,
-          borderColor: selected === value ? colors.primary : colors.border,
-        },
-      ]}
-    >
-      <Text style={{ color: selected === value ? colors.onPrimary : colors.text, fontWeight: '700' }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
         <View style={{ gap: 6 }}>
           <Text style={[styles.title, { color: colors.text }]}>Record a wash</Text>
-          <Text style={[styles.subtitle, { color: colors.mutedText }]}>Choose a vehicle and service. Extra details are optional.</Text>
+          <Text style={[styles.subtitle, { color: colors.mutedText }]}>Choose a vehicle category and service. The service price is applied automatically.</Text>
         </View>
 
         <Text style={[styles.label, { color: colors.text }]}>1. Vehicle category</Text>
@@ -159,7 +138,7 @@ export default function NewWashScreen() {
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={[styles.label, { color: colors.text }]}>Vehicle details (optional)</Text>
             <Text style={[styles.subtitle, { color: colors.mutedText }]}>
-              {vehicleDetailsExpanded ? 'Add registration and vehicle information' : 'Add registration number or car details'}
+              {vehicleDetailsExpanded ? 'Add registration number' : 'Add registration number if needed'}
             </Text>
           </View>
           <Text style={{ color: colors.primary, fontSize: 20, fontWeight: '800' }}>{vehicleDetailsExpanded ? '−' : '+'}</Text>
@@ -176,21 +155,6 @@ export default function NewWashScreen() {
               placeholderTextColor={colors.mutedText}
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
             />
-            {category === 'car' ? (
-              <>
-                <Text style={[styles.label, { color: colors.text }]}>Car size (optional)</Text>
-                <View style={styles.choices}>
-                  {renderChoice('small', carSize, setCarSize, 'Small')}
-                  {renderChoice('big', carSize, setCarSize, 'Big')}
-                </View>
-                <Text style={[styles.label, { color: colors.text }]}>Car colour (optional)</Text>
-                <View style={styles.choices}>
-                  {renderChoice('white', carColor, setCarColor, 'White')}
-                  {renderChoice('black', carColor, setCarColor, 'Black')}
-                  {renderChoice('other', carColor, setCarColor, 'Other')}
-                </View>
-              </>
-            ) : null}
           </View>
         ) : null}
 
@@ -219,44 +183,44 @@ export default function NewWashScreen() {
 
         {servicesQuery.data?.map((service) => {
           const selected = service.id === serviceId;
+          const variant = serviceVariant(service);
           return (
             <Pressable
               key={service.id}
-              onPress={() => { setServiceId(service.id); setPrice(String(service.price)); setErrorMessage(null); }}
+              onPress={() => { setServiceId(service.id); setErrorMessage(null); }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
               style={[styles.service, { backgroundColor: colors.surface, borderColor: selected ? colors.primary : colors.border }]}
             >
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
+                {variant ? <Text style={[styles.subtitle, { color: colors.mutedText }]}>{variant}</Text> : null}
                 {service.description ? <Text style={[styles.subtitle, { color: colors.mutedText }]}>{service.description}</Text> : null}
               </View>
-              <Text style={[styles.serviceName, { color: colors.text }]}>₹{Number(service.price).toFixed(0)}</Text>
+              <Text style={[styles.serviceName, { color: colors.text }]}>₹{Number(service.price).toFixed(2)}</Text>
             </Pressable>
           );
         })}
 
         {selectedService ? (
-          <View style={[styles.priceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.text }]}>3. Final price (₹)</Text>
-            <TextInput
-              keyboardType="decimal-pad"
-              value={price}
-              onChangeText={setPrice}
-              placeholder="Enter price"
-              placeholderTextColor={colors.mutedText}
-              style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-            />
-            <Text style={[styles.subtitle, { color: colors.mutedText }]}>Default price is filled from the service. Adjust it for this wash if needed.</Text>
-            <Text style={[styles.label, { color: colors.text, marginTop: 8 }]}>Notes (optional)</Text>
-            <TextInput
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              placeholder="Any extra details"
-              placeholderTextColor={colors.mutedText}
-              style={[styles.input, styles.notes, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-            />
+          <View style={[styles.selectedSummary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.label, { color: colors.text }]}>Selected: {selectedService.name}</Text>
+            {serviceVariant(selectedService) ? (
+              <Text style={[styles.subtitle, { color: colors.mutedText }]}>{serviceVariant(selectedService)}</Text>
+            ) : null}
+            <Text style={[styles.total, { color: colors.text }]}>₹{Number(selectedService.price).toFixed(2)}</Text>
           </View>
         ) : null}
+
+        <Text style={[styles.label, { color: colors.text }]}>Notes (optional)</Text>
+        <TextInput
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          placeholder="Any extra details"
+          placeholderTextColor={colors.mutedText}
+          style={[styles.input, styles.notes, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        />
 
         {errorMessage ? <Text style={{ color: colors.danger }}>{errorMessage}</Text> : null}
         <Pressable
@@ -280,11 +244,11 @@ const styles = StyleSheet.create({
   category: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   detailsToggle: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   detailsCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9 },
-  detailChoice: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   serviceHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   service: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
   serviceName: { fontSize: 15, fontWeight: '700' },
-  priceCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
+  selectedSummary: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 4 },
+  total: { fontSize: 22, fontWeight: '800', marginTop: 2 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
   notes: { minHeight: 76, textAlignVertical: 'top', paddingTop: 12 },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 13, padding: 15, gap: 7 },
