@@ -93,8 +93,8 @@ begin
 
       update public.vehicles
          set vehicle_category = p_vehicle_category,
-             car_size = case when p_vehicle_category = 'car' then p_car_size else null end,
-             car_color = case when p_vehicle_category = 'car' then p_car_color else null end,
+             car_size = case when p_vehicle_category = 'car' then coalesce(p_car_size, car_size) else null end,
+             car_color = case when p_vehicle_category = 'car' then coalesce(p_car_color, car_color) else null end,
              archived_at = null
        where id = v_vehicle_id
          and workspace_id = p_workspace_id;
