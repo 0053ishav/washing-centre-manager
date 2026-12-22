@@ -61,12 +61,10 @@ export default function NewWashScreen() {
     queryFn: async () => {
       const { data, error } = await supabase.from('workspace_vehicle_categories').select('category_key, icon_key').eq('workspace_id', workspaceId!);
       if (error) throw error;
-      return (data ?? []) as VehicleCategoryIcon[];
+      return Object.fromEntries((data ?? []).map((item) => [item.category_key, item.icon_key])) as Record<string, string>;
     },
   });
-  const categoryIcons = {
-    ...Object.fromEntries((categoryIconsQuery.data ?? []).map((item) => [item.category_key, item.icon_key])),
-  };
+  const categoryIcons = categoryIconsQuery.data ?? {};
 
   const availableCategories = useMemo(
     () => [...new Set((servicesQuery.data ?? []).flatMap((service) => service.vehicle_categories ?? []))],
