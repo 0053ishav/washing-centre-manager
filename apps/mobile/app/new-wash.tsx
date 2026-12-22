@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -34,6 +34,8 @@ export default function NewWashScreen() {
   const [category, setCategory] = useState('car');
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed' | 'cancelled'>('pending');
+  const [paymentReceived, setPaymentReceived] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'card' | 'other'>('cash');
   const [notes, setNotes] = useState('');
   const [vehicleDetailsExpanded, setVehicleDetailsExpanded] = useState(false);
   const [registrationNumber, setRegistrationNumber] = useState('');
@@ -97,6 +99,7 @@ export default function NewWashScreen() {
       });
       if (error) throw error;
       if (!washRecordId) throw new Error('Wash was created but its ID was not returned.');
+
       if (status !== 'pending') {
         const { error: statusError } = await supabase
           .from('wash_records')
@@ -105,13 +108,25 @@ export default function NewWashScreen() {
           .eq('workspace_id', workspaceId);
         if (statusError) throw statusError;
       }
-      return washRecordId as string;
+
+      let paymentError: string | null = null;
+      if (paymentReceived && status !== 'cancelled') {
+        const { error: insertPaymentError } = await supabase.from('payments').insert({
+          workspace_id: workspaceId,
+          wash_record_id: washRecordId,
+          amount: Number(selectedService.price),
+          payment_method: paymentMethod,
+        });
+        if (insertPaymentError) paymentError = insertPaymentError.message;
+      }
+      return { id: washRecordId as string, paymentError };
     },
-    onSuccess: async (washRecordId) => {
+    onSuccess: async ({ id: washRecordId, paymentError }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
       ]);
+      if (paymentError) Alert.alert('Wash saved, payment not recorded', paymentError + ' You can record the payment from wash details.');
       router.replace({ pathname: '/wash/[id]', params: { id: washRecordId } });
     },
     onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Could not save this wash.'),
@@ -261,7 +276,7 @@ export default function NewWashScreen() {
             return (
               <Pressable
                 key={option.value}
-                onPress={() => setStatus(option.value)}
+                onPress={() => { setStatus(option.value); if (option.value === 'completed') setPaymentReceived(true); if (option.value === 'cancelled') setPaymentReceived(false); }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 style={[
@@ -273,6 +288,44 @@ export default function NewWashScreen() {
               </Pressable>
             );
           })}
+        </View>
+
+        <View style={[styles.paymentSection, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={{ gap: 3 }}>
+            <Text style={[styles.label, { color: colors.text }]}>4. Payment</Text>
+            <Text style={[styles.subtitle, { color: colors.mutedText }]}>
+              {status === 'completed' ? 'Completed washes are marked paid automatically.' : 'Did you receive the payment now?'}
+            </Text>
+          </View>
+          {status !== 'completed' && status !== 'cancelled' ? (
+            <View style={styles.statusChoices}>
+              {([{ value: false, label: 'Not paid' }, { value: true, label: 'Paid now' }] as const).map((option) => {
+                const selected = paymentReceived === option.value;
+                return (
+                  <Pressable key={option.label} onPress={() => setPaymentReceived(option.value)} style={[styles.statusOption, { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border }]}>
+                    <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{option.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          {paymentReceived && status !== 'cancelled' ? (
+            <>
+              <Text style={[styles.subtitle, { color: colors.mutedText }]}>Amount: ₹{Number(selectedService?.price ?? 0).toFixed(2)}</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Payment method</Text>
+              <View style={styles.statusChoices}>
+                {([{ value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'card', label: 'Card' }, { value: 'other', label: 'Other' }] as const).map((option) => {
+                  const selected = paymentMethod === option.value;
+                  return (
+                    <Pressable key={option.value} onPress={() => setPaymentMethod(option.value)} style={[styles.statusOption, { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border }]}>
+                      <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{option.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+          {status === 'cancelled' ? <Text style={[styles.subtitle, { color: colors.mutedText }]}>Cancelled washes cannot have a payment recorded.</Text> : null}
         </View>
 
         <Text style={[styles.label, { color: colors.text }]}>Notes (optional)</Text>
@@ -312,6 +365,7 @@ const styles = StyleSheet.create({
   detailsCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9 },
   serviceHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   statusChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  paymentSection: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 10 },
   statusOption: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center' },
   service: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
   serviceVehicleIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
