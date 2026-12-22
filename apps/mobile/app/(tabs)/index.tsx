@@ -8,6 +8,19 @@ import { useAppTheme } from '@/theme';
 
 type Wash = { id: string; service_name: string; price: number; status: string; created_at: string; vehicle_category: string | null };
 
+function vehicleIcon(category: string | null | undefined) {
+  const icons: Record<string, string> = {
+    car: '🚗',
+    bike: '🏍️',
+    truck: '🚚',
+    tractor: '🚜',
+    auto: '🛺',
+    auto_rickshaw: '🛺',
+    other: '🚙',
+  };
+  return icons[category ?? ''] ?? '🚘';
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const supabase = useSupabase();
@@ -48,6 +61,7 @@ export default function HomeScreen() {
       ) : null}
       {query.data?.slice(0, 5).map(w => (
         <View key={w.id} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}><Text style={styles.vehicleEmoji}>{vehicleIcon(w.vehicle_category)}</Text></View>
           <View style={{ flex: 1, gap: 4 }}><Text style={[styles.name, { color: colors.text }]}>{w.service_name}</Text><Text style={[styles.meta, { color: colors.mutedText }]}>{(w.vehicle_category ?? 'Vehicle').toUpperCase()} · {new Date(w.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text></View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={[styles.name, { color: colors.text }]}>₹{Number(w.price).toFixed(0)}</Text><Text style={[styles.meta, { color: colors.mutedText }]}>{w.status.replace('_', ' ')}</Text></View>
         </View>
@@ -66,6 +80,8 @@ const styles = StyleSheet.create({
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   sectionTitle: { fontSize: 18, fontWeight: '800' },
   row: { borderWidth: 1, borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  vehicleIcon: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  vehicleEmoji: { fontSize: 22 },
   name: { fontSize: 15, fontWeight: '700' },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 6 },
 });
