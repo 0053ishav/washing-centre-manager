@@ -38,7 +38,7 @@ export default function AboutScreen() {
   const showSupport = params.section === 'support';
   const privacyPolicyUrl = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim();
   const termsOfServiceUrl = process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL?.trim();
-  const isWebUrl = (value?: string) => Boolean(value && /^https?:\\/\\//i.test(value));
+  const isWebUrl = (value?: string) => Boolean(value && /^https?:\/\//i.test(value));
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
