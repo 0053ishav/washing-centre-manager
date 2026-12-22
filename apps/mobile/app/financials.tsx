@@ -24,8 +24,9 @@ export default function FinancialsScreen() {
 
   const summary = useMemo(() => {
     const data = query.data;
-    if (!data) return { revenue:0, count:0, collected:0, due:0, unpaid:0, collectionPercent:0 };
+    if (!data) return { revenue:0, count:0, collected:0, due:0, unpaid:0, collectionPercent:0, expenseTotal:0, profit:0 };
     const completed = data.washes.filter(w => w.status === 'completed' && inRange(w.completed_at,start,end));
+    const expenseTotal = data.expenses.filter(expense => inRange(expense.spent_at,start,end)).reduce((sum,expense)=>sum+Number(expense.amount),0);
     const revenue = completed.reduce((sum,w)=>sum+Number(w.price),0);
     const paymentsInRange = data.payments.filter(p=>inRange(p.paid_at,start,end));
     const grossCollected = paymentsInRange.reduce((sum,p)=>sum+Number(p.amount),0);
@@ -39,7 +40,7 @@ export default function FinancialsScreen() {
     const unpaid = dueByWash.filter(n=>n>0.009).length;
     const completedIds = new Set(completed.map(w=>w.id));
     const paidForSelectedWashes = data.payments.filter(p=>completedIds.has(p.wash_record_id) && !p.reversed_at).reduce((sum,p)=>sum+Number(p.amount),0);
-    return { revenue, count:completed.length, collected, due, unpaid, collectionPercent:revenue>0?Math.min(paidForSelectedWashes/revenue*100,100):0 };
+    return { revenue, count:completed.length, collected, due, unpaid, collectionPercent:revenue>0?Math.min(paidForSelectedWashes/revenue*100,100):0, expenseTotal, profit:revenue-expenseTotal };
   },[query.data,start,end]);
 
   const nav = [
@@ -66,8 +67,9 @@ export default function FinancialsScreen() {
             <Kpi label="Outstanding" value={money(summary.due)} hint={`${summary.unpaid} unpaid washes · all time`} tone="amber" colors={colors}/>
             <View style={[styles.kpi,{backgroundColor:colors.surface,borderColor:colors.border}]}>
               <Text style={[styles.kpiLabel,{color:colors.mutedText}]}>Expenses / Profit</Text>
-              <Text style={[styles.kpiValue,{color:colors.mutedText,fontSize:17}]}>Not recorded</Text>
-              <Pressable onPress={()=>router.push('/financials/expenses')} style={styles.addBadge}><Text style={{color:colors.primary,fontSize:11,fontWeight:'800'}}>＋ Add</Text></Pressable>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.kpiValue,{color:colors.text}]}>{money(summary.expenseTotal)}</Text>
+              <Text numberOfLines={2} style={[styles.kpiHint,{color:colors.mutedText}]}>{summary.expenseTotal>0?'Estimated profit '+money(summary.profit):'No expenses recorded yet'}</Text>
+              <Pressable onPress={()=>router.push({pathname:'/financials/expenses',params:{start:start.toISOString(),end:end.toISOString()}})} style={styles.addBadge}><Text style={{color:colors.primary,fontSize:11,fontWeight:'800'}}>＋ Manage</Text></Pressable>
             </View>
           </View>
           <Text style={[styles.sectionTitle,{color:colors.text}]}>Financial sections</Text>
