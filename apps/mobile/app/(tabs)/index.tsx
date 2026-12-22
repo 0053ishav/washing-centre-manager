@@ -277,7 +277,7 @@ export default function HomeScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Open wash details for ${wash.service_name}`}
-                    onPress={() => router.push(`/wash/${wash.id}`)}
+                    onPress={() => router.push({ pathname: '/wash/[id]', params: { id: wash.id } })}
                     style={styles.washCardContent}
                   >
                     <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
