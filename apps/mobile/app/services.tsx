@@ -51,6 +51,7 @@ export default function ServicesScreen() {
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingOriginalName, setEditingOriginalName] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
 
   const resetForm = () => {
@@ -62,6 +63,7 @@ export default function ServicesScreen() {
     setPrice('');
     setDescription('');
     setEditingId(null);
+    setEditingOriginalName('');
     setErrorText(null);
   };
 
@@ -101,7 +103,8 @@ export default function ServicesScreen() {
       const duplicate = (query.data ?? []).find(
         (service) => service.id !== editingId && service.name.trim().toLowerCase() === name.trim().toLowerCase(),
       );
-      if (duplicate) throw new Error('A service with this name already exists. Edit the existing service instead.');
+      const renamedDuringEdit = editingId && name.trim().toLowerCase() !== editingOriginalName.trim().toLowerCase();
+      if (duplicate && (!editingId || renamedDuringEdit)) throw new Error('A service with this name already exists. Edit the existing service instead.');
 
       const values = {
         name: name.trim(),
@@ -304,6 +307,7 @@ export default function ServicesScreen() {
             <View style={{ flexDirection: 'row', gap: 14 }}>
               <Pressable onPress={() => {
                 setEditingId(service.id);
+                setEditingOriginalName(service.name);
                 setName(service.name);
                 setCategories(service.vehicle_categories ?? [service.vehicle_category]);
                 setCarSizes(service.car_sizes ?? []);
