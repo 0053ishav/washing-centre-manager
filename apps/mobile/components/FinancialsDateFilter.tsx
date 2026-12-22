@@ -59,7 +59,7 @@ export default function FinancialsDateFilter({ start, end, onChange }: Props) {
         <Text style={[styles.rangeText, { color: colors.text }]}>{dateLabel(start, end)}</Text>
         <Text style={{ color: colors.mutedText }}>⌄</Text>
       </Pressable>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal style={styles.chipScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {chips.map(chip => <Pressable key={chip} onPress={() => setQuick(chip)} style={[styles.chip, { backgroundColor: active === chip ? colors.primary : colors.surface, borderColor: active === chip ? colors.primary : colors.border }]}><Text style={{ color: active === chip ? colors.onPrimary : colors.text, fontSize: 11, fontWeight: '700' }}>{chip}</Text></Pressable>)}
       </ScrollView>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -98,8 +98,9 @@ export default function FinancialsDateFilter({ start, end, onChange }: Props) {
 const styles = StyleSheet.create({
   rangeButton:{height:42,borderWidth:1,borderRadius:11,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:9},
   rangeText:{flex:1,fontSize:12,fontWeight:'700',fontVariant:['tabular-nums']},
-  chips:{gap:7,paddingVertical:2},
-  chip:{paddingHorizontal:12,paddingVertical:8,borderRadius:20,borderWidth:1},
+  chipScroll:{height:44,flexGrow:0,flexShrink:0},
+  chips:{gap:7,paddingVertical:2,alignItems:'center'},
+  chip:{height:38,paddingHorizontal:12,borderRadius:20,borderWidth:1,alignItems:'center',justifyContent:'center'},
   overlay:{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'},
   sheet:{borderTopLeftRadius:22,borderTopRightRadius:22,borderWidth:1,padding:18,paddingBottom:30,gap:15},
   sheetHead:{flexDirection:'row',alignItems:'center'},
