@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAppTheme } from '@/theme';
+import { SymbolView } from 'expo-symbols';
 import { dateLabel } from '@/components/financials-data';
 
 type Props = {
@@ -54,7 +55,7 @@ export default function FinancialsDateFilter({ start, end, onChange }: Props) {
   return (
     <>
       <Pressable onPress={() => { setDraftStart(start); setDraftEnd(new Date(end.getTime() - DAY)); setMonth(dayStart(start)); setSelectingEnd(false); setOpen(true); }} style={[styles.rangeButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={{ color: colors.primary, fontSize: 18 }}>▦</Text>
+        <SymbolView name={{ ios: "calendar", android: "calendar_month", web: "calendar_month" }} tintColor={colors.primary} size={17} />
         <Text style={[styles.rangeText, { color: colors.text }]}>{dateLabel(start, end)}</Text>
         <Text style={{ color: colors.mutedText }}>⌄</Text>
       </Pressable>
