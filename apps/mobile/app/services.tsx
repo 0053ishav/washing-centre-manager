@@ -93,9 +93,6 @@ export default function ServicesScreen() {
       if (!workspaceId) throw new Error('No active workspace.');
       if (!name.trim()) throw new Error('Enter a service name.');
       if (!categories.length) throw new Error('Select at least one vehicle category.');
-      if (categories.includes('car') && (!carSizes.length || !carColors.length)) {
-        throw new Error('Select at least one car size and one car colour.');
-      }
       if (!price.trim()) throw new Error('Enter the service price.');
       const amount = Number(price);
       if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid price.');
@@ -232,11 +229,11 @@ export default function ServicesScreen() {
 
           {categories.includes('car') ? (
             <>
-              <Text style={[styles.label, { color: colors.text }]}>Applicable car sizes (select all that apply)</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Applicable car sizes (optional)</Text>
               <View style={styles.choices}>
                 {SIZES.map((item) => renderOption(item.value, carSizes, item.label, (value) => toggle(value, carSizes, setCarSizes)))}
               </View>
-              <Text style={[styles.label, { color: colors.text }]}>Applicable car colours (select all that apply)</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Applicable car colours (optional)</Text>
               <View style={styles.choices}>
                 {COLORS.map((item) => renderOption(item.value, carColors, item.label, (value) => toggle(value, carColors, setCarColors)))}
               </View>
