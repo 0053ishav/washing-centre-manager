@@ -24,7 +24,7 @@ export default function HomeScreen() {
       return (data ?? []) as Wash[];
     },
   });
-  const todayCount = (query.data ?? []).filter(w => new Date(w.created_at).toDateString() === new Date().toDateString()).length;
+  const recentCount = query.data?.length ?? 0;
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
       <View>
@@ -32,8 +32,8 @@ export default function HomeScreen() {
         <Text style={[styles.title, { color: colors.text }]}>Good work starts here.</Text>
       </View>
       <View style={[styles.summary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View><Text style={[styles.meta, { color: colors.mutedText }]}>Washes recorded today</Text><Text style={[styles.count, { color: colors.text }]}>{todayCount}</Text></View>
-        <Text style={[styles.meta, { color: colors.mutedText }]}>Today's activity</Text>
+        <View><Text style={[styles.meta, { color: colors.mutedText }]}>Latest wash records</Text><Text style={[styles.count, { color: colors.text }]}>{recentCount}</Text></View>
+        <Text style={[styles.meta, { color: colors.mutedText }]}>Latest activity</Text>
       </View>
       <Pressable onPress={() => router.push('/new-wash')} style={[styles.primary, { backgroundColor: colors.primary }]}>
         <Text style={{ color: colors.onPrimary, fontSize: 16, fontWeight: '800' }}>＋  Record a wash</Text>
