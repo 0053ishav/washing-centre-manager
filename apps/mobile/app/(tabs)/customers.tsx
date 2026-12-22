@@ -245,7 +245,7 @@ export default function CustomersScreen() {
         ))}
       </ScrollView>
 
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => !saving && setModalVisible(false)}>
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { if (!saving) setModalVisible(false); }}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: Math.max(insets.bottom, 18) }]}>
             <View style={styles.modalHeader}>
@@ -307,7 +307,7 @@ export default function CustomersScreen() {
         </View>
       </Modal>
 
-      <Modal visible={Boolean(dialog)} transparent animationType="fade" onRequestClose={() => !dialogBusy && setDialog(null)}>
+      <Modal visible={Boolean(dialog)} transparent animationType="fade" onRequestClose={() => { if (!dialogBusy) setDialog(null); }}>
         <View style={styles.dialogBackdrop}>
           <View style={[styles.dialog, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>{dialog?.title}</Text>
