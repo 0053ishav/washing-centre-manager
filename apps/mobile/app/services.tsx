@@ -16,6 +16,7 @@ export default function ServicesScreen() {
   const create = useMutation({ mutationFn: async () => {
     if (!workspaceId) throw new Error('No active workspace.');
     if (!name.trim()) throw new Error('Enter a service name.');
+    if (!price.trim()) throw new Error('Enter the service price.');
     const amount = Number(price); if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid price.');
     const values = { name: name.trim(), vehicle_category: category, price: amount, description: description.trim() || null };
     const { error } = editingId
