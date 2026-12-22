@@ -27,8 +27,10 @@ export default function FinancialsScreen() {
     if (!data) return { revenue:0, count:0, collected:0, due:0, unpaid:0, collectionPercent:0 };
     const completed = data.washes.filter(w => w.status === 'completed' && inRange(w.completed_at,start,end));
     const revenue = completed.reduce((sum,w)=>sum+Number(w.price),0);
-    const paymentsInRange = data.payments.filter(p=>inRange(p.paid_at,start,end) && !p.reversed_at);
-    const collected = paymentsInRange.reduce((sum,p)=>sum+Number(p.amount),0);
+    const paymentsInRange = data.payments.filter(p=>inRange(p.paid_at,start,end));
+    const grossCollected = paymentsInRange.reduce((sum,p)=>sum+Number(p.amount),0);
+    const reversedInRange = data.payments.filter(p=>inRange(p.reversed_at,start,end)).reduce((sum,p)=>sum+Number(p.amount),0);
+    const collected = grossCollected - reversedInRange;
     const paymentByWash = new Map<string,number>();
     for (const p of data.payments) if (!p.reversed_at) paymentByWash.set(p.wash_record_id,(paymentByWash.get(p.wash_record_id)??0)+Number(p.amount));
     const completedAll = data.washes.filter(w=>w.status==='completed');
