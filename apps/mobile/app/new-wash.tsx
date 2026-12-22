@@ -17,6 +17,19 @@ type Service = {
   price: number;
 };
 
+function vehicleIcon(category: string | null | undefined) {
+  const icons: Record<string, string> = {
+    car: '🚗',
+    bike: '🏍️',
+    truck: '🚚',
+    tractor: '🚜',
+    auto: '🛺',
+    auto_rickshaw: '🛺',
+    other: '🚙',
+  };
+  return icons[category ?? ''] ?? '🚘';
+}
+
 function categoryLabel(value: string) {
   return value.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 }
@@ -133,6 +146,7 @@ export default function NewWashScreen() {
                   { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border },
                 ]}
               >
+                <Text style={{ fontSize: 22 }}>{vehicleIcon(item)}</Text>
                 <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{categoryLabel(item)}</Text>
               </Pressable>
             );
@@ -200,6 +214,9 @@ export default function NewWashScreen() {
               accessibilityState={{ checked: selected }}
               style={[styles.service, { backgroundColor: colors.surface, borderColor: selected ? colors.primary : colors.border }]}
             >
+              <View style={[styles.serviceVehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={styles.serviceVehicleEmoji}>{vehicleIcon(category)}</Text>
+              </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
                 {service.vehicle_categories.includes('car') ? (
@@ -253,11 +270,13 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, lineHeight: 19 },
   label: { fontSize: 14, fontWeight: '800' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  category: { minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  category: { minHeight: 72, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 16 },
   detailsToggle: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   detailsCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9 },
   serviceHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   service: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  serviceVehicleIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  serviceVehicleEmoji: { fontSize: 21 },
   serviceName: { fontSize: 15, fontWeight: '700' },
   selectedSummary: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 4 },
   total: { fontSize: 22, fontWeight: '800', marginTop: 2 },
