@@ -99,11 +99,36 @@ export default function ServicesScreen() {
       const amount = Number(price);
       if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid price.');
 
-      const duplicate = (query.data ?? []).find(
-        (service) => service.id !== editingId && service.name.trim().toLowerCase() === name.trim().toLowerCase(),
-      );
-      const renamedDuringEdit = editingId && name.trim().toLowerCase() !== editingOriginalName.trim().toLowerCase();
-      if (duplicate && (!editingId || renamedDuringEdit)) throw new Error('A service with this name already exists. Edit the existing service instead.');
+      const duplicate = (query.data ?? []).find((service) => {
+        if (service.id === editingId || service.name.trim().toLowerCase() !== name.trim().toLowerCase()) {
+          return false;
+        }
+
+        const existingCategories = service.vehicle_categories ?? [service.vehicle_category];
+        const sharedCategories = existingCategories.filter((category) => categories.includes(category));
+
+        return sharedCategories.some((category) => {
+          // Non-car categories have no size/colour dimensions.
+          if (category !== 'car') return true;
+
+          // Empty selections mean all sizes/colours, so they overlap every selection.
+          const sizesOverlap =
+            !service.car_sizes.length ||
+            !carSizes.length ||
+            service.car_sizes.some((size) => carSizes.includes(size));
+          const colorsOverlap =
+            !service.car_colors.length ||
+            !carColors.length ||
+            service.car_colors.some((color) => carColors.includes(color));
+
+          return sizesOverlap && colorsOverlap;
+        });
+      });
+      if (duplicate) {
+        throw new Error(
+          'A service with this name already exists for an overlapping vehicle selection. Change the category, size or colour, or edit the existing service.',
+        );
+      }
 
       const values = {
         name: name.trim(),
