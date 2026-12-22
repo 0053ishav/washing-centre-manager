@@ -63,88 +63,15 @@ export default function NewWashScreen() {
       const amount = Number(price);
       if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid price.');
 
-      const registration = registrationNumber.trim() || null;
-      const normalizedRegistration = registration
-        ? registration.toUpperCase().replace(/[\s-]+/g, '')
-        : null;
-      const size = category === 'car' ? carSize : null;
-      const color = category === 'car' ? carColor : null;
-      const hasVehicleDetails = Boolean(registration || size || color);
-      let vehicleId: string | null = null;
-
-      if (hasVehicleDetails) {
-        let existingVehicle: { id: string; vehicle_category: Category | null } | null = null;
-
-        if (normalizedRegistration) {
-          const { data, error } = await supabase
-            .from('vehicles')
-            .select('id, vehicle_category')
-            .eq('workspace_id', workspaceId)
-            .eq('registration_number_normalized', normalizedRegistration)
-            .maybeSingle();
-          if (error) throw error;
-          existingVehicle = data;
-        }
-
-        if (existingVehicle) {
-          if (existingVehicle.vehicle_category && existingVehicle.vehicle_category !== category) {
-            throw new Error('This registration number is already saved under a different vehicle category.');
-          }
-          const { error } = await supabase
-            .from('vehicles')
-            .update({ vehicle_category: category, car_size: size, car_color: color })
-            .eq('workspace_id', workspaceId)
-            .eq('id', existingVehicle.id);
-          if (error) throw error;
-          vehicleId = existingVehicle.id;
-        } else {
-          const { data, error } = await supabase
-            .from('vehicles')
-            .insert({
-              workspace_id: workspaceId,
-              registration_number: registration,
-              vehicle_category: category,
-              car_size: size,
-              car_color: color,
-            })
-            .select('id')
-            .single();
-
-          if (error?.code === '23505' && normalizedRegistration) {
-            const { data: racedVehicle, error: lookupError } = await supabase
-              .from('vehicles')
-              .select('id, vehicle_category')
-              .eq('workspace_id', workspaceId)
-              .eq('registration_number_normalized', normalizedRegistration)
-              .maybeSingle();
-            if (lookupError) throw lookupError;
-            if (!racedVehicle) throw error;
-            if (racedVehicle.vehicle_category && racedVehicle.vehicle_category !== category) {
-              throw new Error('This registration number is already saved under a different vehicle category.');
-            }
-            const { error: updateError } = await supabase
-              .from('vehicles')
-              .update({ vehicle_category: category, car_size: size, car_color: color })
-              .eq('workspace_id', workspaceId)
-              .eq('id', racedVehicle.id);
-            if (updateError) throw updateError;
-            vehicleId = racedVehicle.id;
-          } else {
-            if (error) throw error;
-            vehicleId = data.id;
-          }
-        }
-      }
-
-      const { error } = await supabase.from('wash_records').insert({
-        workspace_id: workspaceId,
-        service_name: selectedService.name,
-        price: amount,
-        vehicle_category: category,
-        vehicle_id: vehicleId,
-        wash_service_id: selectedService.id,
-        notes: notes.trim() || null,
-        status: 'pending',
+      const { error } = await supabase.rpc('create_wash_with_vehicle', {
+        p_workspace_id: workspaceId,
+        p_wash_service_id: selectedService.id,
+        p_price: amount,
+        p_vehicle_category: category,
+        p_notes: notes.trim() || null,
+        p_registration_number: registrationNumber.trim() || null,
+        p_car_size: category === 'car' ? carSize : null,
+        p_car_color: category === 'car' ? carColor : null,
       });
       if (error) throw error;
     },
