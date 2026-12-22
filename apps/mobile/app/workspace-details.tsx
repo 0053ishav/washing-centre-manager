@@ -90,6 +90,23 @@ export default function WorkspaceDetailsScreen() {
           </View>
         </View>
 
+        {isOwner ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/team-members')}
+            style={[styles.teamCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <View style={[styles.teamIcon, { backgroundColor: colors.background }]}>
+              <Text style={{ fontSize: 20 }}>👥</Text>
+            </View>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={[styles.teamTitle, { color: colors.text }]}>Team Members</Text>
+              <Text style={[styles.hint, { color: colors.mutedText }]}>Invite managers and viewers, or manage workspace access.</Text>
+            </View>
+            <Text style={{ color: colors.mutedText, fontSize: 24 }}>›</Text>
+          </Pressable>
+        ) : null}
+
         <Text style={[styles.label, { color: colors.text }]}>WORKSPACE NAME</Text>
         <TextInput
           accessibilityLabel="Workspace name"
@@ -145,6 +162,9 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   input: { minHeight: 50, borderWidth: 1, borderRadius: 11, paddingHorizontal: 13, fontSize: 15 },
   hint: { fontSize: 12, lineHeight: 17 },
+  teamCard: { minHeight: 76, borderWidth: 1, borderRadius: 13, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  teamIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  teamTitle: { fontSize: 14, fontWeight: '900' },
   infoCard: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', marginTop: 8 },
   infoRow: { minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   infoLabel: { fontSize: 12 },

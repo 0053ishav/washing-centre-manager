@@ -97,17 +97,7 @@ export default function MoreScreen() {
             description="Choose another workspace"
             onPress={() => router.push('/(tabs)/workspace')}
           />
-          {activeMembership?.role === 'owner' ? (
-            <>
-              <View style={[styles.separator, { backgroundColor: colors.border }]} />
-              <MoreRow
-                icon="👥"
-                title="Team Members"
-                description="Invite and manage workspace access"
-                onPress={() => router.push('/team-members')}
-              />
-            </>
-          ) : null}
+
           {activeMembership?.role === 'owner' ? (
             <>
               <View style={[styles.separator, { backgroundColor: colors.border }]} />
