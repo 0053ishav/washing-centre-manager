@@ -1,88 +1,80 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useWorkspace } from '@/providers/workspace-provider';
+import { useAppTheme } from '@/theme';
 
-export default function WorkspaceScreen() {
-  const { memberships, activeMembership, setActiveWorkspaceId } = useWorkspace();
+export default function WorkspaceOnboardingScreen() {
+  const { createWorkspace, isCreatingWorkspace } = useWorkspace();
+  const { colors } = useAppTheme();
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    const normalizedName = name.trim();
+
+    if (normalizedName.length < 1 || normalizedName.length > 120) {
+      setError('Workspace name must be between 1 and 120 characters.');
+      return;
+    }
+
+    setError(null);
+
+    try {
+      await createWorkspace(normalizedName, 'INR');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not create your workspace.');
+    }
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Your workspaces</Text>
-      <Text style={styles.subtitle}>Switch between the workspaces you belong to.</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.eyebrow, { color: colors.mutedText }]}>GET STARTED</Text>
+      <Text style={[styles.title, { color: colors.text }]}>Create your workspace</Text>
+      <Text style={[styles.subtitle, { color: colors.mutedText }]}>
+        Your workspace keeps your business records and team members together. You will become its
+        owner and can manage access later.
+      </Text>
 
-      {memberships.map((membership) => {
-        const isActive = membership.workspace_id === activeMembership?.workspace_id;
+      <Text style={[styles.label, { color: colors.text }]}>Business or workspace name</Text>
+      <TextInput
+        accessibilityLabel="Workspace name"
+        autoCapitalize="words"
+        maxLength={120}
+        onChangeText={setName}
+        placeholder="e.g. Sunrise Car Wash"
+        placeholderTextColor={colors.mutedText}
+        style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
+        value={name}
+      />
 
-        return (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
-            key={membership.id}
-            onPress={() => setActiveWorkspaceId(membership.workspace_id)}
-            style={[styles.card, isActive && styles.activeCard]}
-          >
-            <View style={styles.cardContent}>
-              <Text style={styles.workspaceName}>{membership.workspace.name}</Text>
-              <Text style={styles.meta}>
-                {membership.role} · {membership.workspace.business_currency}
-              </Text>
-            </View>
-            {isActive ? <Text style={styles.activeLabel}>ACTIVE</Text> : null}
-          </Pressable>
-        );
-      })}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={isCreatingWorkspace}
+        onPress={() => void submit()}
+        style={[styles.button, { backgroundColor: colors.primary }, isCreatingWorkspace && styles.disabledButton]}
+      >
+        {isCreatingWorkspace ? (
+          <ActivityIndicator color={colors.onPrimary} />
+        ) : (
+          <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Create workspace</Text>
+        )}
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    gap: 14,
-    backgroundColor: '#f8fafc',
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: 26,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: '#64748b',
-    lineHeight: 21,
-    marginBottom: 8,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 14,
-    padding: 16,
-    backgroundColor: '#fff',
-  },
-  activeCard: {
-    borderColor: '#0f172a',
-  },
-  cardContent: {
-    flex: 1,
-    gap: 5,
-  },
-  workspaceName: {
-    color: '#0f172a',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  meta: {
-    color: '#64748b',
-    fontSize: 13,
-    textTransform: 'capitalize',
-  },
-  activeLabel: {
-    color: '#0f172a',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
+  container: { flex: 1, justifyContent: 'center', padding: 28 },
+  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.6, marginBottom: 10 },
+  title: { fontSize: 28, fontWeight: '800' },
+  subtitle: { fontSize: 15, lineHeight: 23, marginTop: 12, marginBottom: 30 },
+  label: { fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 15 },
+  button: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 18 },
+  buttonText: { fontWeight: '700', fontSize: 15 },
+  disabledButton: { opacity: 0.6 },
+  error: { marginTop: 10, lineHeight: 20 },
 });
