@@ -1,13 +1,7 @@
-/**
- * Learn more about Light and Dark modes:
- * https://docs.expo.io/guides/color-schemes/
- */
 import type { ComponentProps } from 'react';
 import { Text as DefaultText, View as DefaultView } from 'react-native';
 
-import { useColorScheme } from './useColorScheme';
-
-import Colors from '@/constants/Colors';
+import { useAppTheme } from '@/theme';
 
 type ThemeProps = {
   lightColor?: string;
@@ -19,16 +13,13 @@ export type ViewProps = ThemeProps & ComponentProps<typeof DefaultView>;
 
 export function useThemeColor(
   props: { light?: string; dark?: string },
-  colorName: keyof typeof Colors.light & keyof typeof Colors.dark
+  colorName: 'text' | 'background',
 ) {
-  const theme = useColorScheme();
-  const colorFromProps = props[theme];
+  const { colorScheme, colors } = useAppTheme();
+  const override = props[colorScheme];
 
-  if (colorFromProps) {
-    return colorFromProps;
-  } else {
-    return Colors[theme][colorName];
-  }
+  if (override) return override;
+  return colorName === 'text' ? colors.text : colors.background;
 }
 
 export function Text(props: TextProps) {
