@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@clerk/expo';
@@ -25,7 +25,7 @@ function expenseDate(value: string) {
 
 export default function ExpensesScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ start?: string; end?: string }>();
+  const params = useLocalSearchParams<{ start?: string; end?: string; add?: string }>();
   const initial = rangeFromParams(params.start, params.end);
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
@@ -63,6 +63,13 @@ export default function ExpensesScreen() {
     setDescription('');
     setModalVisible(true);
   }
+  useEffect(() => {
+    if (params.add === '1') {
+      openNew();
+      router.setParams({ add: undefined });
+    }
+  }, [params.add, router]);
+
   function openEdit(item: FinancialExpense) {
     setEditing(item);
     setAmount(String(item.amount));
