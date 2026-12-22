@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
+import { defaultVehicleIcon, getIconEmoji } from '@/constants/icons';
 
 type Service = {
   id: string;
@@ -15,20 +16,9 @@ type Service = {
   car_colors: string[];
   description: string | null;
   price: number;
+  icon_key: string;
 };
-
-function vehicleIcon(category: string | null | undefined) {
-  const icons: Record<string, string> = {
-    car: '🚗',
-    bike: '🏍️',
-    truck: '🚚',
-    tractor: '🚜',
-    auto: '🛺',
-    auto_rickshaw: '🛺',
-    other: '🚙',
-  };
-  return icons[category ?? ''] ?? '🚘';
-}
+type VehicleCategoryIcon = { category_key: string; icon_key: string };
 
 function categoryLabel(value: string) {
   return value.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
@@ -56,7 +46,7 @@ export default function NewWashScreen() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('wash_services')
-        .select('id, name, vehicle_categories, car_sizes, car_colors, description, price')
+        .select('id, name, vehicle_categories, car_sizes, car_colors, description, price, icon_key')
         .eq('workspace_id', workspaceId!)
         .is('archived_at', null)
         .order('name');
@@ -64,6 +54,19 @@ export default function NewWashScreen() {
       return (data ?? []) as Service[];
     },
   });
+
+  const categoryIconsQuery = useQuery({
+    queryKey: ['workspace-vehicle-category-icons', workspaceId],
+    enabled: Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workspace_vehicle_categories').select('category_key, icon_key').eq('workspace_id', workspaceId!);
+      if (error) throw error;
+      return (data ?? []) as VehicleCategoryIcon[];
+    },
+  });
+  const categoryIcons = {
+    ...Object.fromEntries((categoryIconsQuery.data ?? []).map((item) => [item.category_key, item.icon_key])),
+  };
 
   const availableCategories = useMemo(
     () => [...new Set((servicesQuery.data ?? []).flatMap((service) => service.vehicle_categories ?? []))],
@@ -156,7 +159,7 @@ export default function NewWashScreen() {
                   { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border },
                 ]}
               >
-                <Text style={{ fontSize: 22 }}>{vehicleIcon(item)}</Text>
+                <Text style={{ fontSize: 22 }}>{getIconEmoji(categoryIcons[item] ?? defaultVehicleIcon(item))}</Text>
                 <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{categoryLabel(item)}</Text>
               </Pressable>
             );
@@ -225,7 +228,7 @@ export default function NewWashScreen() {
               style={[styles.service, { backgroundColor: colors.surface, borderColor: selected ? colors.primary : colors.border }]}
             >
               <View style={[styles.serviceVehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                <Text style={styles.serviceVehicleEmoji}>{vehicleIcon(category)}</Text>
+                <Text style={styles.serviceVehicleEmoji}>{getIconEmoji(service.icon_key, '✨')}</Text>
               </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
