@@ -337,6 +337,20 @@ export default function ServicesScreen() {
           const hasCarCategory = serviceCategories.includes('car');
           const sizes = service.car_sizes ?? [];
           const vehicleColors = service.car_colors ?? [];
+          const categoryIcons: Record<string, string> = {
+            car: '🚗',
+            bike: '🏍️',
+            truck: '🚚',
+            tractor: '🚜',
+            auto: '🛺',
+            auto_rickshaw: '🛺',
+            other: '🚙',
+          };
+          const colorDots: Record<string, string> = {
+            white: '#F4F4F5',
+            black: '#27272A',
+            other: '#A1A1AA',
+          };
 
           return (
             <View
@@ -350,51 +364,56 @@ export default function ServicesScreen() {
                 <View style={styles.serviceIdentity}>
                   <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
                   {service.description ? (
-                    <Text style={[styles.serviceDescription, { color: colors.mutedText }]} numberOfLines={2}>
+                    <Text style={[styles.serviceDescription, { color: colors.mutedText }]} numberOfLines={1}>
                       {service.description}
                     </Text>
                   ) : null}
                 </View>
-                <View style={styles.priceBlock}>
-                  <Text style={[styles.priceAmount, { color: colors.primary }]}>
-                    ₹{Number(service.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                  </Text>
-                  <Text style={[styles.priceCaption, { color: colors.mutedText }]}>PER WASH</Text>
-                </View>
+                <Text style={[styles.priceAmount, { color: colors.primary }]}>
+                  ₹{Number(service.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                </Text>
               </View>
 
-              <View style={styles.serviceDivider}>
-                <View style={[styles.detailSection, { borderColor: colors.border }]}>
-                  <Text style={[styles.detailLabel, { color: colors.mutedText }]}>VEHICLE TYPE</Text>
-                  <View style={styles.serviceChips}>
-                    {serviceCategories.map((category) => (
-                      <View
-                        key={category}
-                        style={[styles.categoryChip, { backgroundColor: colors.background, borderColor: colors.border }]}
-                      >
-                        <Text style={[styles.categoryChipText, { color: colors.text }]}>
-                          {categoryLabel(category)}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
+              <View style={styles.serviceMeta}>
+                <View style={styles.serviceChips}>
+                  {serviceCategories.map((category) => (
+                    <View
+                      key={category}
+                      style={[styles.categoryChip, { backgroundColor: colors.background, borderColor: colors.border }]}
+                    >
+                      <Text style={styles.categoryIcon}>{categoryIcons[category] ?? '🚘'}</Text>
+                      <Text style={[styles.categoryChipText, { color: colors.text }]}>
+                        {categoryLabel(category)}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
-
                 {hasCarCategory ? (
-                  <View style={styles.detailSection}>
-                    <Text style={[styles.detailLabel, { color: colors.mutedText }]}>CAR OPTIONS</Text>
-                    <View style={styles.optionLines}>
-                      <View style={styles.optionLine}>
-                        <Text style={[styles.optionKey, { color: colors.mutedText }]}>Size</Text>
-                        <Text style={[styles.optionValue, { color: colors.text }]}>
-                          {sizes.length ? sizes.map(categoryLabel).join(' · ') : 'All sizes'}
-                        </Text>
-                      </View>
-                      <View style={styles.optionLine}>
-                        <Text style={[styles.optionKey, { color: colors.mutedText }]}>Colour</Text>
-                        <Text style={[styles.optionValue, { color: colors.text }]}>
-                          {vehicleColors.length ? vehicleColors.map(categoryLabel).join(' · ') : 'All colours'}
-                        </Text>
+                  <View style={styles.carOptions}>
+                    <View style={styles.compactOption}>
+                      <Text style={[styles.compactOptionLabel, { color: colors.mutedText }]}>Size</Text>
+                      <Text style={[styles.compactOptionValue, { color: colors.text }]}>
+                        {sizes.length ? sizes.map(categoryLabel).join(', ') : 'All'}
+                      </Text>
+                    </View>
+                    <View style={styles.compactOption}>
+                      <Text style={[styles.compactOptionLabel, { color: colors.mutedText }]}>Colour</Text>
+                      <View style={styles.colorOptionValue}>
+                        {vehicleColors.length ? (
+                          vehicleColors.map((color) => (
+                            <View key={color} style={styles.colorToken}>
+                              <View
+                                style={[
+                                  styles.colorDot,
+                                  { backgroundColor: colorDots[color] ?? '#A1A1AA', borderColor: colors.border },
+                                ]}
+                              />
+                              <Text style={[styles.compactOptionValue, { color: colors.text }]}>{categoryLabel(color)}</Text>
+                            </View>
+                          ))
+                        ) : (
+                          <Text style={[styles.compactOptionValue, { color: colors.text }]}>All</Text>
+                        )}
                       </View>
                     </View>
                   </View>
@@ -417,7 +436,7 @@ export default function ServicesScreen() {
                   }}
                   style={[styles.actionButton, { backgroundColor: colors.background, borderColor: colors.border }]}
                 >
-                  <Text style={[styles.actionText, { color: colors.primary }]}>Edit service</Text>
+                  <Text style={[styles.actionText, { color: colors.primary }]}>Edit</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -457,25 +476,25 @@ const styles = StyleSheet.create({
   submit: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 18, fontWeight: '800', marginTop: 8 },
-  serviceCard: { borderWidth: 1, borderRadius: 16, padding: 15, gap: 13 },
-  serviceCardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-  serviceIdentity: { flex: 1, gap: 4 },
-  serviceName: { fontSize: 18, fontWeight: '800', letterSpacing: 0.1 },
-  serviceDescription: { fontSize: 12, lineHeight: 17 },
-  priceBlock: { alignItems: 'flex-end', gap: 1 },
-  priceAmount: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  priceCaption: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  serviceDivider: { borderTopWidth: 1, borderTopColor: 'transparent', gap: 11 },
-  detailSection: { gap: 7 },
-  detailLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
-  serviceChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  categoryChip: { borderWidth: 1, borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 },
-  categoryChipText: { fontSize: 11, fontWeight: '700' },
-  optionLines: { gap: 5 },
-  optionLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  optionKey: { width: 48, fontSize: 11, fontWeight: '600' },
-  optionValue: { flex: 1, fontSize: 12, fontWeight: '700' },
-  serviceActions: { flexDirection: 'row', gap: 8, paddingTop: 2 },
-  actionButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center' },
-  actionText: { fontSize: 12, fontWeight: '800' },
+  serviceCard: { borderWidth: 1, borderRadius: 12, padding: 11, gap: 8 },
+  serviceCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  serviceIdentity: { flex: 1, gap: 2 },
+  serviceName: { fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
+  serviceDescription: { fontSize: 11, lineHeight: 14 },
+  priceAmount: { fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  serviceMeta: { gap: 7 },
+  serviceChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  categoryChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
+  categoryIcon: { fontSize: 13 },
+  categoryChipText: { fontSize: 10, fontWeight: '700' },
+  carOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  compactOption: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  compactOptionLabel: { fontSize: 10, fontWeight: '600' },
+  compactOptionValue: { fontSize: 11, fontWeight: '700' },
+  colorOptionValue: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 },
+  colorToken: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  colorDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
+  serviceActions: { flexDirection: 'row', gap: 7, paddingTop: 1 },
+  actionButton: { minHeight: 32, borderWidth: 1, borderRadius: 8, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontSize: 11, fontWeight: '800' },
 });
