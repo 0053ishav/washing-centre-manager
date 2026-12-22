@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
@@ -20,12 +20,26 @@ function vehicleIcon(category: string | null | undefined) {
 }
 
 export default function WashesScreen() {
-  const router = useRouter(); const supabase = useSupabase(); const { activeMembership } = useWorkspace(); const { colors } = useAppTheme();
+  const router = useRouter(); const supabase = useSupabase(); const queryClient = useQueryClient(); const { activeMembership } = useWorkspace(); const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
   const query = useQuery({ queryKey: ['wash-history', workspaceId], enabled: Boolean(workspaceId), queryFn: async () => {
     const { data, error } = await supabase.from('wash_records').select('id, service_name, price, status, created_at, vehicle_category').eq('workspace_id', workspaceId!).order('created_at', { ascending: false }).limit(100);
     if (error) throw error; return (data ?? []) as Wash[];
   }});
+  const completeMutation = useMutation({
+    mutationFn: async (washId: string) => {
+      if (!workspaceId) throw new Error('No active workspace.');
+      const { error } = await supabase.from('wash_records').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', washId).eq('workspace_id', workspaceId).neq('status', 'cancelled');
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
+      ]);
+    },
+    onError: (error) => Alert.alert('Could not complete wash', error instanceof Error ? error.message : 'Please try again.'),
+  });
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
     <View style={styles.heading}><View><Text style={[styles.title, { color: colors.text }]}>Wash history</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>Recent activity from this workspace.</Text></View>
       <Pressable onPress={() => router.push('/new-wash')} style={[styles.button, { backgroundColor: colors.primary }]}><Text style={{ color: colors.onPrimary, fontWeight: '800' }}>＋ New</Text></Pressable></View>
@@ -36,7 +50,8 @@ export default function WashesScreen() {
       <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}><Text style={styles.vehicleEmoji}>{vehicleIcon(w.vehicle_category)}</Text></View>
       <View style={{ flex: 1, gap: 4 }}><Text style={[styles.name, { color: colors.text }]}>{w.service_name}</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>{(w.vehicle_category ?? 'Vehicle').toUpperCase()} · {new Date(w.created_at).toLocaleString()}</Text></View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={[styles.name, { color: colors.text }]}>₹{Number(w.price).toFixed(0)}</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>{w.status.replace('_', ' ')}</Text></View>
+      {w.status !== 'completed' && w.status !== 'cancelled' ? <Pressable accessibilityRole="button" accessibilityLabel={'Mark ' + w.service_name + ' as completed'} disabled={completeMutation.isPending} onPress={() => completeMutation.mutate(w.id)} hitSlop={6} style={[styles.completeButton, { backgroundColor: colors.primary, opacity: completeMutation.isPending ? 0.55 : 1 }]}><Text style={[styles.completeButtonText, { color: colors.onPrimary }]}>✓</Text></Pressable> : null}
     </View>)}
   </ScrollView></SafeAreaView>;
 }
-const styles = StyleSheet.create({ container: { flexGrow: 1, padding: 20, gap: 12 }, heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }, title: { fontSize: 25, fontWeight: '800' }, subtitle: { fontSize: 12, lineHeight: 18, marginTop: 4 }, button: { borderRadius: 11, paddingHorizontal: 14, paddingVertical: 11 }, row: { borderWidth: 1, borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, vehicleIcon: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, vehicleEmoji: { fontSize: 22 }, name: { fontSize: 15, fontWeight: '700' }, empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 4 } });
+const styles = StyleSheet.create({ container: { flexGrow: 1, padding: 20, gap: 12 }, heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }, title: { fontSize: 25, fontWeight: '800' }, subtitle: { fontSize: 12, lineHeight: 18, marginTop: 4 }, button: { borderRadius: 11, paddingHorizontal: 14, paddingVertical: 11 }, row: { borderWidth: 1, borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, vehicleIcon: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, vehicleEmoji: { fontSize: 22 }, name: { fontSize: 15, fontWeight: '700' }, completeButton: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, completeButtonText: { fontSize: 17, fontWeight: '900', lineHeight: 20 }, empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 4 } });
