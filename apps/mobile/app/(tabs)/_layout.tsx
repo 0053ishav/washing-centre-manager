@@ -58,7 +58,7 @@ export default function TabLayout() {
           title: 'Washes',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'car.wash.fill', android: 'local_car_wash', web: 'car' }}
+              name={{ ios: 'car.fill', android: 'directions_car', web: 'car' }}
               tintColor={color}
               size={21}
             />
