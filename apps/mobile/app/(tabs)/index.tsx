@@ -75,7 +75,7 @@ export default function HomeScreen() {
       const startIso = start.toISOString();
       const endIso = end.toISOString();
 
-      const [washResult, outstandingWashResult, todayPaymentsResult] = await Promise.all([
+      const [washResult, todayPaymentsResult] = await Promise.all([
         supabase
           .from('wash_records')
           .select('id, service_name, price, status, created_at, vehicle_category')
@@ -83,11 +83,6 @@ export default function HomeScreen() {
           .gte('created_at', startIso)
           .lt('created_at', endIso)
           .order('created_at', { ascending: false }),
-        supabase
-          .from('wash_records')
-          .select('id, price, status')
-          .eq('workspace_id', workspaceId!)
-          .neq('status', 'cancelled'),
         supabase
           .from('payments')
           .select('wash_record_id, amount, created_at, reversed_at')
@@ -97,29 +92,24 @@ export default function HomeScreen() {
           .is('reversed_at', null),
       ]);
       if (washResult.error) throw washResult.error;
-      if (outstandingWashResult.error) throw outstandingWashResult.error;
       if (todayPaymentsResult.error) throw todayPaymentsResult.error;
 
       const washes = (washResult.data ?? []) as Wash[];
-      const outstandingWashes = (outstandingWashResult.data ?? []) as Array<{
-        id: string;
-        price: number | string;
-        status: string;
-      }>;
-      const outstandingWashIds = outstandingWashes.map((wash) => wash.id);
-      const washPaymentsResult = outstandingWashIds.length
+      const todayWashIds = washes
+        .filter((wash) => wash.status !== 'cancelled')
+        .map((wash) => wash.id);
+      const washPaymentsResult = todayWashIds.length
         ? await supabase
             .from('payments')
             .select('wash_record_id, amount, created_at, reversed_at')
             .eq('workspace_id', workspaceId!)
-            .in('wash_record_id', outstandingWashIds)
+            .in('wash_record_id', todayWashIds)
             .is('reversed_at', null)
         : { data: [], error: null };
       if (washPaymentsResult.error) throw washPaymentsResult.error;
 
       return {
         washes,
-        outstandingWashes,
         todayPayments: (todayPaymentsResult.data ?? []) as Payment[],
         washPayments: (washPaymentsResult.data ?? []) as Payment[],
       };
@@ -164,7 +154,6 @@ export default function HomeScreen() {
   const washes = query.data?.washes ?? [];
   const todayPayments = query.data?.todayPayments ?? [];
   const washPayments = query.data?.washPayments ?? [];
-  const outstandingWashes = query.data?.outstandingWashes ?? [];
   const paymentByWash = new Map<string, number>();
   for (const payment of washPayments) {
     paymentByWash.set(
@@ -173,12 +162,13 @@ export default function HomeScreen() {
     );
   }
 
-  const totalWashValue = washes.reduce(
-    (total, wash) => total + (wash.status === 'cancelled' ? 0 : Number(wash.price)),
-    0,
-  );
+  const activeWashes = washes.filter((wash) => wash.status !== 'cancelled');
+  const totalWashCount = activeWashes.length;
+  const totalWashValue = activeWashes.reduce((total, wash) => total + Number(wash.price), 0);
+  // Cash received today can include payments against washes from earlier dates.
   const collectedToday = todayPayments.reduce((total, payment) => total + Number(payment.amount), 0);
-  const outstanding = outstandingWashes.reduce((total, wash) => {
+  // Due today is only the unpaid balance of today's non-cancelled washes.
+  const dueToday = activeWashes.reduce((total, wash) => {
     return total + Math.max(Number(wash.price) - (paymentByWash.get(wash.id) ?? 0), 0);
   }, 0);
 
@@ -238,9 +228,9 @@ export default function HomeScreen() {
             </View>
             <View style={styles.metricsGrid}>
               <MetricCard
-                label="Washes today"
-                value={String(washes.length)}
-                hint="All recorded jobs"
+                label="Total washes"
+                value={String(totalWashCount)}
+                hint="Today's non-cancelled jobs"
                 colors={colors}
               />
               <MetricCard
@@ -253,12 +243,14 @@ export default function HomeScreen() {
                 label="Collected today"
                 value={money(collectedToday)}
                 hint="Payments received today"
+                tone="success"
                 colors={colors}
               />
               <MetricCard
-                label="Outstanding"
-                value={money(outstanding)}
-                hint="Due on today's washes"
+                label="Due today"
+                value={money(dueToday)}
+                hint="Unpaid balance on today's washes"
+                tone="danger"
                 colors={colors}
               />
             </View>
@@ -337,11 +329,12 @@ export default function HomeScreen() {
   );
 }
 
-function MetricCard({ label, value, hint, colors }: { label: string; value: string; hint: string; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+function MetricCard({ label, value, hint, tone, colors }: { label: string; value: string; hint: string; tone?: 'success' | 'danger'; colors: ReturnType<typeof useAppTheme>['colors'] }) {
+  const accentColor = tone === 'success' ? '#16A34A' : tone === 'danger' ? colors.danger : colors.text;
   return (
-    <View style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: tone ? accentColor : colors.border }]}>
       <Text style={[styles.metricLabel, { color: colors.mutedText }]}>{label}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, { color: colors.text }]}>{value}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, { color: accentColor }]}>{value}</Text>
       <Text style={[styles.metricHint, { color: colors.mutedText }]}>{hint}</Text>
     </View>
   );
