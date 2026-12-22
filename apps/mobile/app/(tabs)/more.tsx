@@ -123,7 +123,7 @@ export default function MoreScreen() {
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
           <MoreRow
             icon="ℹ️"
-            title="About Car Wash Manager"
+            title="About Washing Centre Manager"
             description="App information and version"
             onPress={() => router.push('/about')}
           />
