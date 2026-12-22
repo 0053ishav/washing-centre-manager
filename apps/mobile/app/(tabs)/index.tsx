@@ -274,19 +274,26 @@ export default function HomeScreen() {
             ) : (
               washes.slice(0, 5).map((wash) => (
                 <View key={wash.id} style={[styles.washRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                    <Text style={styles.vehicleEmoji}>{getIconEmoji(categoryIcons[wash.vehicle_category ?? ''] ?? defaultVehicleIcon(wash.vehicle_category ?? ''))}</Text>
-                  </View>
-                  <View style={styles.washDetails}>
-                    <Text numberOfLines={1} style={[styles.washName, { color: colors.text }]}>{wash.service_name}</Text>
-                    <Text style={[styles.washMeta, { color: colors.mutedText }]}>
-                      {(wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
-                  </View>
-                  <View style={styles.washAmount}>
-                    <Text style={[styles.washName, { color: colors.text }]}>{money(Number(wash.price))}</Text>
-                    <Text style={[styles.washMeta, { color: colors.mutedText }]}>{statusLabel(wash.status)}</Text>
-                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open wash details for ${wash.service_name}`}
+                    onPress={() => router.push(`/wash/${wash.id}`)}
+                    style={styles.washCardContent}
+                  >
+                    <View style={[styles.vehicleIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                      <Text style={styles.vehicleEmoji}>{getIconEmoji(categoryIcons[wash.vehicle_category ?? ''] ?? defaultVehicleIcon(wash.vehicle_category ?? ''))}</Text>
+                    </View>
+                    <View style={styles.washDetails}>
+                      <Text numberOfLines={1} style={[styles.washName, { color: colors.text }]}>{wash.service_name}</Text>
+                      <Text style={[styles.washMeta, { color: colors.mutedText }]}>
+                        {(wash.vehicle_category ?? 'Vehicle').replace('_', ' ').toUpperCase()} · {new Date(wash.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                    </View>
+                    <View style={styles.washAmount}>
+                      <Text style={[styles.washName, { color: colors.text }]}>{money(Number(wash.price))}</Text>
+                      <Text style={[styles.washMeta, { color: colors.mutedText }]}>{statusLabel(wash.status)}</Text>
+                    </View>
+                  </Pressable>
                   {wash.status !== 'completed' && wash.status !== 'cancelled' ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={'Mark ' + wash.service_name + ' as completed'} disabled={completeMutation.isPending} onPress={() => completeMutation.mutate(wash.id)} hitSlop={6} style={[styles.completeButton, { backgroundColor: colors.primary, opacity: completeMutation.isPending ? 0.55 : 1 }]}>
                       <Text style={[styles.completeButtonText, { color: colors.onPrimary }]}>✓</Text>
@@ -345,6 +352,7 @@ const styles = StyleSheet.create({
   statusDivider: { width: 1, height: 30 },
   viewAll: { fontSize: 13, fontWeight: '700' },
   washRow: { borderWidth: 1, borderRadius: 13, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  washCardContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   vehicleIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   vehicleEmoji: { fontSize: 21 },
   washDetails: { flex: 1, gap: 4 },
