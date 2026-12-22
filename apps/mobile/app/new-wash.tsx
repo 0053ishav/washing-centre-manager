@@ -194,7 +194,7 @@ export default function NewWashScreen() {
                 <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
                 {service.vehicle_categories.includes('car') ? (
                   <Text style={[styles.subtitle, { color: colors.mutedText }]}>
-                    Sizes: {service.car_sizes.map(categoryLabel).join(', ')} · Colours: {service.car_colors.map(categoryLabel).join(', ')}
+                    Sizes: {service.car_sizes.length ? service.car_sizes.map(categoryLabel).join(', ') : 'All sizes'} · Colours: {service.car_colors.length ? service.car_colors.map(categoryLabel).join(', ') : 'All colours'}
                   </Text>
                 ) : null}
                 {service.description ? <Text style={[styles.subtitle, { color: colors.mutedText }]}>{service.description}</Text> : null}
