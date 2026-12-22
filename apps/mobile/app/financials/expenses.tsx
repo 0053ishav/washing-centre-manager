@@ -179,7 +179,7 @@ export default function ExpensesScreen() {
           </View>)}
         </> : null}
       </ScrollView>
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => !saving && setModalVisible(false)}>
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { if (!saving) setModalVisible(false); }}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: Math.max(insets.bottom, 18) }]}>
             <View style={styles.modalHeader}><Text style={[styles.modalTitle, { color: colors.text }]}>{editing ? 'Edit expense' : 'Add expense'}</Text><Pressable disabled={saving} onPress={() => setModalVisible(false)}><Text style={{ color: colors.mutedText, fontSize: 25 }}>×</Text></Pressable></View>
@@ -197,7 +197,7 @@ export default function ExpensesScreen() {
         visible={Boolean(dialog)}
         transparent
         animationType="fade"
-        onRequestClose={() => !dialogBusy && setDialog(null)}
+        onRequestClose={() => { if (!dialogBusy) setDialog(null); }}
       >
         <View style={styles.dialogBackdrop}>
           <View style={[styles.dialogCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
