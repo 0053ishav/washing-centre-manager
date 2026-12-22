@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme';
 
@@ -14,10 +15,17 @@ export default function AboutScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={{ color: colors.text, fontSize: 22 }}>‹</Text>
-        </Pressable>
-        <Text style={[styles.title, { color: colors.text }]}>{showSupport ? 'Help & Support' : 'About'}</Text>
+        <View style={styles.navigationHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.backIcon, { color: colors.text }]}>‹</Text>
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>{showSupport ? 'Help & Support' : 'About'}</Text>
+        </View>
         <Text style={[styles.subtitle, { color: colors.mutedText }]}>
           {showSupport ? 'A few steps to help resolve common issues.' : 'Information about the app running your wash centre.'}
         </Text>
@@ -63,8 +71,10 @@ export default function AboutScreen() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
-  back: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '900' },
+  navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
+  backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
+  headerTitle: { fontSize: 21, fontWeight: '800' },
   subtitle: { fontSize: 13, lineHeight: 19 },
   card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 15, marginTop: 8 },
   heading: { fontSize: 14, fontWeight: '800', marginTop: 15, marginBottom: 6 },
