@@ -1,18 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
+import FinancialsDateFilter from '@/components/FinancialsDateFilter';
+import { inRange, money, useFinancialData } from '@/components/financials-data';
 
-type Wash = { id: string; price: number | string; status: string };
-type Payment = { wash_record_id: string; amount: number | string; payment_method: string | null; created_at: string };
-
-function money(value: number) {
-  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-}
+const DAY = 86400000;
+function startOfMonth() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); }
+function endToday() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()+1); }
 
 export default function FinancialsScreen() {
   const router = useRouter();
@@ -20,122 +18,91 @@ export default function FinancialsScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+  const [start, setStart] = useState(startOfMonth);
+  const [end, setEnd] = useState(endToday);
+  const query = useFinancialData(supabase, workspaceId);
 
-  const query = useQuery({
-    queryKey: ['workspace-financials', workspaceId],
-    enabled: Boolean(workspaceId),
-    queryFn: async () => {
-      const [washResult, paymentResult] = await Promise.all([
-        supabase.from('wash_records').select('id, price, status').eq('workspace_id', workspaceId!),
-        supabase.from('payments').select('wash_record_id, amount, payment_method, created_at').eq('workspace_id', workspaceId!).is('reversed_at', null),
-      ]);
-      if (washResult.error) throw washResult.error;
-      if (paymentResult.error) throw paymentResult.error;
-      return {
-        washes: (washResult.data ?? []) as Wash[],
-        payments: (paymentResult.data ?? []) as Payment[],
-      };
-    },
-  });
+  const summary = useMemo(() => {
+    const data = query.data;
+    if (!data) return { revenue:0, count:0, collected:0, due:0, unpaid:0, collectionPercent:0 };
+    const completed = data.washes.filter(w => w.status === 'completed' && inRange(w.completed_at,start,end));
+    const revenue = completed.reduce((sum,w)=>sum+Number(w.price),0);
+    const paymentsInRange = data.payments.filter(p=>inRange(p.paid_at,start,end) && !p.reversed_at);
+    const collected = paymentsInRange.reduce((sum,p)=>sum+Number(p.amount),0);
+    const paymentByWash = new Map<string,number>();
+    for (const p of data.payments) if (!p.reversed_at) paymentByWash.set(p.wash_record_id,(paymentByWash.get(p.wash_record_id)??0)+Number(p.amount));
+    const completedAll = data.washes.filter(w=>w.status==='completed');
+    const dueByWash = completedAll.map(w=>Math.max(Number(w.price)-(paymentByWash.get(w.id)??0),0));
+    const due = dueByWash.reduce((sum,n)=>sum+n,0);
+    const unpaid = dueByWash.filter(n=>n>0.009).length;
+    return { revenue, count:completed.length, collected, due, unpaid, collectionPercent:revenue>0?Math.min(collected/revenue*100,100):0 };
+  },[query.data,start,end]);
 
-  const refresh = useCallback(() => { void query.refetch(); }, [query.refetch]);
-  const washes = query.data?.washes ?? [];
-  const payments = query.data?.payments ?? [];
-  const activeWashes = washes.filter((wash) => wash.status !== 'cancelled');
-  const paymentByWash = new Map<string, number>();
-  const methodTotals = new Map<string, number>();
-  for (const payment of payments) {
-    paymentByWash.set(payment.wash_record_id, (paymentByWash.get(payment.wash_record_id) ?? 0) + Number(payment.amount));
-    const method = (payment.payment_method ?? 'Other').replace('_', ' ');
-    methodTotals.set(method, (methodTotals.get(method) ?? 0) + Number(payment.amount));
-  }
-  const washValue = activeWashes.reduce((sum, wash) => sum + Number(wash.price), 0);
-  const collected = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
-  const due = activeWashes.reduce((sum, wash) => sum + Math.max(Number(wash.price) - (paymentByWash.get(wash.id) ?? 0), 0), 0);
+  const nav = [
+    { title:'Overview', detail:'Wash count, average, revenue trend and payment split', icon:'▥', path:'/financials/overview' },
+    { title:'Payments', detail:'Collections, methods and reversed payments', icon:'₹', path:'/financials/payments' },
+    { title:'Outstanding', detail:'Customer dues and unpaid wash balances', icon:'◷', path:'/financials/outstanding' },
+    { title:'Expenses', detail:'Record and review business costs', icon:'＋', path:'/financials/expenses' },
+  ] as const;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
-      >
+    <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:colors.background}}>
+      <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching&&!query.isPending} onRefresh={()=>void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}/>}>
         <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
-            style={[styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }]}
-          >
-            <Text style={[styles.backIcon, { color: colors.text }]}>‹</Text>
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: colors.text }]}>Financials</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedText }]}>All-time workspace overview</Text>
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={()=>router.canGoBack()?router.back():router.replace('/(tabs)')} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:28,lineHeight:30}}>‹</Text></Pressable>
+          <View style={{flex:1,gap:2}}><Text style={[styles.title,{color:colors.text}]}>Financials</Text><Text style={[styles.subtitle,{color:colors.mutedText}]}>Your business at a glance</Text></View>
         </View>
-
-        {query.isPending ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
-        {query.error ? <Text style={{ color: colors.danger }}>Couldn't load financial data. Pull down to retry.</Text> : null}
-        {!query.isPending && !query.error ? (
-          <>
-            <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.heroLabel, { color: colors.mutedText }]}>Outstanding balance</Text>
-              <Text style={[styles.heroValue, { color: colors.danger }]}>{money(due)}</Text>
-              <Text style={[styles.caption, { color: colors.mutedText }]}>Unpaid amount across all non-cancelled washes</Text>
+        <FinancialsDateFilter start={start} end={end} onChange={(s,e)=>{setStart(s);setEnd(e);}}/>
+        {query.isPending?<ActivityIndicator color={colors.primary} style={{marginTop:24}}/>:null}
+        {query.error?<View style={[styles.error,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.danger,fontWeight:'700'}}>Couldn't load financial data.</Text><Pressable onPress={()=>void query.refetch()}><Text style={{color:colors.primary,fontWeight:'800'}}>Try again</Text></Pressable></View>:null}
+        {query.data?<>
+          <View style={styles.grid}>
+            <Kpi label="Wash Revenue" value={money(summary.revenue)} hint={`${summary.count} ${summary.count===1?'wash':'washes'} completed`} colors={colors}/>
+            <Kpi label="Collected" value={money(summary.collected)} hint={`${Math.round(summary.collectionPercent)}% of selected revenue`} tone="green" colors={colors}/>
+            <Kpi label="Outstanding" value={money(summary.due)} hint={`${summary.unpaid} unpaid washes · all time`} tone="amber" colors={colors}/>
+            <View style={[styles.kpi,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+              <Text style={[styles.kpiLabel,{color:colors.mutedText}]}>Expenses / Profit</Text>
+              <Text style={[styles.kpiValue,{color:colors.mutedText,fontSize:17}]}>Not recorded</Text>
+              <Pressable onPress={()=>router.push('/financials/expenses')} style={styles.addBadge}><Text style={{color:colors.primary,fontSize:11,fontWeight:'800'}}>＋ Add</Text></Pressable>
             </View>
-
-            <View style={styles.grid}>
-              <SummaryCard label="Total wash value" value={money(washValue)} hint={`${activeWashes.length} non-cancelled washes`} colors={colors} />
-              <SummaryCard label="Total collected" value={money(collected)} hint="All active payments" tone="success" colors={colors} />
-            </View>
-
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Collections by payment method</Text>
-            <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              {methodTotals.size ? Array.from(methodTotals.entries()).sort((a, b) => b[1] - a[1]).map(([method, amount], index) => (
-                <View key={method} style={[styles.methodRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-                  <Text style={[styles.methodName, { color: colors.text }]}>{method.charAt(0).toUpperCase() + method.slice(1)}</Text>
-                  <Text style={[styles.methodAmount, { color: colors.text }]}>{money(amount)}</Text>
-                </View>
-              )) : <Text style={[styles.empty, { color: colors.mutedText }]}>No payments recorded yet.</Text>}
-            </View>
-            <Text style={[styles.note, { color: colors.mutedText }]}>Cancelled washes and reversed payments are excluded. Pull down to refresh.</Text>
-          </>
-        ) : null}
+          </View>
+          <Text style={[styles.sectionTitle,{color:colors.text}]}>Financial sections</Text>
+          <View style={[styles.navList,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+            {nav.map((item,index)=><Pressable key={item.title} onPress={()=>router.push({pathname:item.path as any,params:{start:start.toISOString(),end:end.toISOString()}})} style={[styles.navRow,index>0&&{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.border}]}>
+              <View style={[styles.navIcon,{backgroundColor:colors.background,borderColor:colors.border}]}><Text style={{color:colors.primary,fontSize:19,fontWeight:'800'}}>{item.icon}</Text></View>
+              <View style={{flex:1,gap:3}}><Text style={[styles.navTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.navDetail,{color:colors.mutedText}]}>{item.detail}</Text></View>
+              <Text style={{color:colors.mutedText,fontSize:22}}>›</Text>
+            </Pressable>)}
+          </View>
+        </>:null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function SummaryCard({ label, value, hint, tone, colors }: { label: string; value: string; hint: string; tone?: 'success'; colors: ReturnType<typeof useAppTheme>['colors'] }) {
-  return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.cardLabel, { color: colors.mutedText }]}>{label}</Text>
-      <Text style={[styles.cardValue, { color: tone === 'success' ? '#16A34A' : colors.text }]}>{value}</Text>
-      <Text style={[styles.caption, { color: colors.mutedText }]}>{hint}</Text>
-    </View>
-  );
+function Kpi({label,value,hint,tone,colors}:{label:string;value:string;hint:string;tone?:'green'|'amber';colors:ReturnType<typeof useAppTheme>['colors']}) {
+  const accent=tone==='green'?'#16834A':tone==='amber'?'#B7791F':colors.text;
+  return <View style={[styles.kpi,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+    <Text style={[styles.kpiLabel,{color:colors.mutedText}]}>{label}</Text>
+    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.kpiValue,{color:accent}]}>{value}</Text>
+    <Text numberOfLines={2} style={[styles.kpiHint,{color:colors.mutedText}]}>{hint}</Text>
+  </View>;
 }
 
-const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 18, gap: 14, paddingBottom: 40 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 2 },
-  backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  title: { fontSize: 21, fontWeight: '800' },
-  subtitle: { fontSize: 11, marginTop: 3 },
-  hero: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 7 },
-  heroLabel: { fontSize: 12, fontWeight: '700' },
-  heroValue: { fontSize: 29, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  caption: { fontSize: 11, lineHeight: 16 },
-  grid: { flexDirection: 'row', gap: 10 },
-  card: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 15, padding: 13, gap: 7 },
-  cardLabel: { fontSize: 11, fontWeight: '700' },
-  cardValue: { fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  sectionTitle: { fontSize: 16, fontWeight: '800', marginTop: 4 },
-  list: { borderWidth: 1, borderRadius: 15, overflow: 'hidden' },
-  methodRow: { minHeight: 45, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  methodName: { fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
-  methodAmount: { fontSize: 12, fontWeight: '800' },
-  empty: { padding: 14, fontSize: 12 },
-  note: { fontSize: 10, lineHeight: 15 },
+const styles=StyleSheet.create({
+ container:{flexGrow:1,padding:18,paddingBottom:28,gap:13},
+ header:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:2},
+ back:{width:40,height:40,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},
+ title:{fontSize:21,fontWeight:'800'},subtitle:{fontSize:11},
+ grid:{flexDirection:'row',flexWrap:'wrap',gap:10},
+ kpi:{width:'48.5%',minHeight:112,borderWidth:1,borderRadius:15,padding:12,gap:7},
+ kpiLabel:{fontSize:11,fontWeight:'700'},kpiValue:{fontSize:20,fontWeight:'900',fontVariant:['tabular-nums']},kpiHint:{fontSize:10,lineHeight:14},
+ addBadge:{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:20,backgroundColor:colorsTransparent()},
+ sectionTitle:{fontSize:15,fontWeight:'800',marginTop:2},
+ navList:{borderWidth:1,borderRadius:15,overflow:'hidden'},
+ navRow:{minHeight:67,paddingHorizontal:12,paddingVertical:9,flexDirection:'row',alignItems:'center',gap:11},
+ navIcon:{width:38,height:38,borderRadius:11,borderWidth:1,alignItems:'center',justifyContent:'center'},
+ navTitle:{fontSize:13,fontWeight:'800'},navDetail:{fontSize:10,lineHeight:14,flex:1},
+ error:{borderWidth:1,borderRadius:12,padding:14,gap:8},
 });
+function colorsTransparent(){return 'rgba(22,163,74,0.10)';}
