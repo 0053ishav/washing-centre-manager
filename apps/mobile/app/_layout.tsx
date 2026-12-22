@@ -159,6 +159,8 @@ function RootLayoutNav() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="workspace-error" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="new-wash" options={{ headerShown: true, title: "New wash" }} />
+        <Stack.Screen name="services" options={{ headerShown: true, title: "Manage services" }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </RouterThemeProvider>
