@@ -7,6 +7,7 @@ export type FinancialWash = {
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   completed_at: string | null;
   customer_id: string | null;
+  vehicle_id: string | null;
   service_name: string;
   vehicle_category: string | null;
 };
@@ -26,9 +27,9 @@ export function useFinancialData(supabase: SupabaseClient, workspaceId?: string)
     queryKey: ['financial-data', workspaceId],
     enabled: Boolean(workspaceId),
     queryFn: async () => {
-      const [washResult, paymentResult, customerResult] = await Promise.all([
+      const [washResult, paymentResult, customerResult, vehicleResult] = await Promise.all([
         supabase.from('wash_records')
-          .select('id, price, status, completed_at, customer_id, service_name, vehicle_category')
+          .select('id, price, status, completed_at, customer_id, vehicle_id, service_name, vehicle_category')
           .eq('workspace_id', workspaceId!),
         supabase.from('payments')
           .select('id, wash_record_id, amount, payment_method, paid_at, reversed_at, reversal_reason')
@@ -37,14 +38,19 @@ export function useFinancialData(supabase: SupabaseClient, workspaceId?: string)
         supabase.from('customers')
           .select('id, name, phone')
           .eq('workspace_id', workspaceId!),
+        supabase.from('vehicles')
+          .select('id, customer_id')
+          .eq('workspace_id', workspaceId!),
       ]);
       if (washResult.error) throw washResult.error;
       if (paymentResult.error) throw paymentResult.error;
       if (customerResult.error) throw customerResult.error;
+      if (vehicleResult.error) throw vehicleResult.error;
       return {
         washes: (washResult.data ?? []) as FinancialWash[],
         payments: (paymentResult.data ?? []) as FinancialPayment[],
         customers: (customerResult.data ?? []) as FinancialCustomer[],
+        vehicleCustomerIds: Object.fromEntries((vehicleResult.data ?? []).filter(v=>v.customer_id).map(v=>[v.id,v.customer_id as string])) as Record<string,string>,
       };
     },
   });
