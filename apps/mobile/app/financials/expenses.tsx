@@ -76,7 +76,7 @@ export default function ExpensesScreen() {
       Alert.alert('Enter a valid amount', 'Expense amount must be greater than zero.');
       return;
     }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T12:00:00`).getTime())) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T12:00:00`).getTime())) {
       Alert.alert('Check the date', 'Use the YYYY-MM-DD format.');
       return;
     }
