@@ -161,6 +161,7 @@ export default function ArchivedServicesScreen() {
 }
 
 const styles = StyleSheet.create({
+  title: { fontSize: 21, fontWeight: '800' },
   container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
   navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
