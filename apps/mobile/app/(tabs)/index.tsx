@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -26,6 +27,7 @@ export default function HomeScreen() {
   });
   const recentCount = query.data?.length ?? 0;
   return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
       <View>
         <Text style={[styles.eyebrow, { color: colors.mutedText }]}>TODAY AT THE CENTRE</Text>
@@ -51,6 +53,7 @@ export default function HomeScreen() {
         </View>
       ))}
     </ScrollView>
+    </SafeAreaView>
   );
 }
 const styles = StyleSheet.create({
