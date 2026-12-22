@@ -282,6 +282,36 @@ export default function HomeScreen() {
             </View>
 
             <View style={styles.sectionHeading}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick actions</Text>
+            </View>
+            <View style={styles.quickActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add new wash"
+                onPress={() => router.push('/new-wash')}
+                style={[styles.quickAction, { backgroundColor: colors.primary }]}
+              >
+                <Text style={[styles.quickActionIcon, { color: colors.onPrimary }]}>＋</Text>
+                <View style={styles.quickActionText}>
+                  <Text style={[styles.quickActionTitle, { color: colors.onPrimary }]}>New Wash</Text>
+                  <Text style={[styles.quickActionHint, { color: colors.onPrimary }]}>Record a wash</Text>
+                </View>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add expense"
+                onPress={() => router.push({ pathname: '/financials/expenses', params: { add: '1' } })}
+                style={[styles.quickAction, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+              >
+                <Text style={[styles.quickActionIcon, { color: colors.primary }]}>₹</Text>
+                <View style={styles.quickActionText}>
+                  <Text style={[styles.quickActionTitle, { color: colors.text }]}>Add Expense</Text>
+                  <Text style={[styles.quickActionHint, { color: colors.mutedText }]}>Record money spent</Text>
+                </View>
+              </Pressable>
+            </View>
+
+            <View style={styles.sectionHeading}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash status</Text>
             </View>
             <View style={[styles.statusPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -348,14 +378,6 @@ export default function HomeScreen() {
           if (washToComplete) completeMutation.mutate({ washId: washToComplete.id, paid, method });
         }}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add new wash"
-        onPress={() => router.push('/new-wash')}
-        style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.text }]}
-      >
-        <Text style={[styles.fabIcon, { color: colors.onPrimary }]}>＋</Text>
-      </Pressable>
     </SafeAreaView>
   );
 }
@@ -388,8 +410,12 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 3 },
   title: { fontSize: 24, fontWeight: '800' },
   date: { fontSize: 11, marginTop: 3 },
-  fab: { position: 'absolute', right: 18, bottom: 18, width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', elevation: 7, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.28, shadowRadius: 5 },
-  fabIcon: { fontSize: 34, fontWeight: '500', lineHeight: 38, marginTop: -2 },
+  quickActions: { flexDirection: 'row', gap: 9 },
+  quickAction: { flex: 1, minHeight: 68, borderRadius: 13, paddingHorizontal: 11, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  quickActionIcon: { fontSize: 24, fontWeight: '800' },
+  quickActionText: { flex: 1, gap: 3 },
+  quickActionTitle: { fontSize: 12, fontWeight: '800' },
+  quickActionHint: { fontSize: 9 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 1 },
   sectionTitle: { fontSize: 15, fontWeight: '800' },
   sectionHint: { fontSize: 10 },
