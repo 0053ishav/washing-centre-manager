@@ -332,7 +332,7 @@ export default function ServicesScreen() {
                 <Text style={[styles.label, { color: colors.text }]}>Icon for {categoryLabel(categoryIconTarget)}</Text>
                 <Pressable onPress={() => setCategoryIconTarget(null)}><Text style={{ color: colors.primary, fontWeight: '800' }}>Done</Text></Pressable>
               </View>
-              <IconPicker value={resolvedCategoryIcons[categoryIconTarget] ?? defaultVehicleIcon(categoryIconTarget)} groups={['Vehicles']} onChange={(key) => setCategoryIcons((current) => ({ ...current, [categoryIconTarget]: key }))} />
+              <IconPicker value={resolvedCategoryIcons[categoryIconTarget] ?? defaultVehicleIcon(categoryIconTarget)} groups={['Vehicles']} onChange={(key) => { if (categoryIconTarget) setCategoryIcons((current) => ({ ...current, [categoryIconTarget]: key })); }} />
             </View>
           ) : null}
           <View style={styles.customCategoryRow}>
