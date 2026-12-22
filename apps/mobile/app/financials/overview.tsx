@@ -20,7 +20,9 @@ export default function FinancialOverviewScreen(){
   const payments=(query.data?.payments??[]).filter(p=>inRange(p.paid_at,start,end)&&!p.reversed_at);
   const revenue=washes.reduce((s,w)=>s+Number(w.price),0);
   const split=methods.map(method=>({method,amount:payments.filter(p=>p.payment_method===method).reduce((s,p)=>s+Number(p.amount),0)}));
-  const days=Array.from({length:7},(_,i)=>{const d=new Date(end.getFullYear(),end.getMonth(),end.getDate()-7+i);const next=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);const amount=washes.filter(w=>inRange(w.completed_at,d,next)).reduce((s,w)=>s+Number(w.price),0);return {label:d.toLocaleDateString('en-IN',{weekday:'short'}),amount};});
+  const totalDays=Math.max(1,Math.ceil((end.getTime()-start.getTime())/86400000));
+  const bucketCount=Math.min(7,totalDays); const bucketSize=Math.ceil(totalDays/bucketCount);
+  const days=Array.from({length:bucketCount},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i*bucketSize);const next=new Date(Math.min(end.getTime(),new Date(d.getFullYear(),d.getMonth(),d.getDate()+bucketSize).getTime()));const amount=washes.filter(w=>inRange(w.completed_at,d,next)).reduce((s,w)=>s+Number(w.price),0);return {label:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),amount};});
   return {washes,revenue,split,days,average:washes.length?revenue/washes.length:0};
  },[query.data,start,end]);
  const max=Math.max(...metrics.days.map(d=>d.amount),1);
@@ -35,7 +37,7 @@ export default function FinancialOverviewScreen(){
     <Metric label="Wash revenue" value={money(metrics.revenue)} colors={colors}/>
    </View>
    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
-    <Text style={[styles.heading,{color:colors.text}]}>Revenue trend</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Completed wash value · last 7 days</Text>
+    <Text style={[styles.heading,{color:colors.text}]}>Revenue trend</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Completed wash value · selected period</Text>
     <View style={styles.chart}>{metrics.days.map((d,i)=><View key={i} style={styles.barCol}><Text style={[styles.barValue,{color:colors.mutedText}]}>{d.amount?money(d.amount):'–'}</Text><View style={[styles.barTrack,{backgroundColor:colors.background}]}><View style={[styles.bar,{height:`${Math.max(d.amount/max*100,d.amount?5:0)}%`,backgroundColor:colors.primary}]}/></View><Text style={[styles.day,{color:colors.mutedText}]}>{d.label}</Text></View>)}</View>
    </View>
    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
