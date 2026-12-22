@@ -17,7 +17,10 @@ export default function ServicesScreen() {
     if (!workspaceId) throw new Error('No active workspace.');
     if (!name.trim()) throw new Error('Enter a service name.');
     const amount = Number(price); if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid price.');
-    const values = { name: name.trim(), vehicle_category: category, price: amount, description: description.trim() || null };\n    const { error } = editingId\n      ? await supabase.from('wash_services').update(values).eq('id', editingId).eq('workspace_id', workspaceId)\n      : await supabase.from('wash_services').insert({ workspace_id: workspaceId, ...values });
+    const values = { name: name.trim(), vehicle_category: category, price: amount, description: description.trim() || null };
+    const { error } = editingId
+      ? await supabase.from('wash_services').update(values).eq('id', editingId).eq('workspace_id', workspaceId)
+      : await supabase.from('wash_services').insert({ workspace_id: workspaceId, ...values });
     if (error) throw error;
   }, onSuccess: async () => { setName(''); setPrice(''); setDescription(''); setEditingId(null); setErrorText(null); await queryClient.invalidateQueries({ queryKey: ['wash-services-all', workspaceId] }); await queryClient.invalidateQueries({ queryKey: ['wash-services', workspaceId] }); }, onError: e => setErrorText(e instanceof Error ? e.message : 'Could not add service.') });
   const archive = useMutation({ mutationFn: async (id: string) => {
