@@ -453,7 +453,7 @@ export default function ServicesScreen() {
                     onPress={() => archive.mutate(service.id)}
                     style={[styles.iconActionButton, { backgroundColor: colors.background, borderColor: colors.border, opacity: archive.isPending ? 0.5 : 1 }]}
                   >
-                    <Text style={[styles.iconActionText, { color: colors.danger }]}>▤</Text>
+                    <Text style={[styles.iconActionText, { color: colors.danger }]}>🗑</Text>
                   </Pressable>
                 </View>
               </View>
