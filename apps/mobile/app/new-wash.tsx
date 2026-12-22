@@ -105,13 +105,14 @@ export default function NewWashScreen() {
           .eq('workspace_id', workspaceId);
         if (statusError) throw statusError;
       }
+      return washRecordId as string;
     },
-    onSuccess: async () => {
+    onSuccess: async (washRecordId) => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['home-washes', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
       ]);
-      router.replace('/(tabs)/washes');
+      router.replace({ pathname: '/wash/[id]', params: { id: washRecordId } });
     },
     onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Could not save this wash.'),
   });
