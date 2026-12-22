@@ -77,7 +77,6 @@ export default function NewWashScreen() {
       const { error } = await supabase.rpc('create_wash_with_vehicle', {
         p_workspace_id: workspaceId,
         p_wash_service_id: selectedService.id,
-        p_price: selectedService.price,
         p_vehicle_category: category,
         p_notes: notes.trim() || null,
         p_registration_number: registrationNumber.trim() || null,
