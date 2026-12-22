@@ -21,8 +21,8 @@ export default function FinancialOverviewScreen(){
   const revenue=washes.reduce((s,w)=>s+Number(w.price),0);
   const split=methods.map(method=>({method,amount:payments.filter(p=>p.payment_method===method).reduce((s,p)=>s+Number(p.amount),0)}));
   const totalDays=Math.max(1,Math.ceil((end.getTime()-start.getTime())/86400000));
-  const bucketCount=Math.min(7,totalDays); const bucketSize=Math.ceil(totalDays/bucketCount);
-  const days=Array.from({length:bucketCount},(_,i)=>{const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i*bucketSize);const next=new Date(Math.min(end.getTime(),new Date(d.getFullYear(),d.getMonth(),d.getDate()+bucketSize).getTime()));const amount=washes.filter(w=>inRange(w.completed_at,d,next)).reduce((s,w)=>s+Number(w.price),0);return {label:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),amount};});
+  const bucketCount=Math.min(7,totalDays);
+  const days=Array.from({length:bucketCount},(_,i)=>{const offset=Math.floor(i*totalDays/bucketCount);const nextOffset=Math.floor((i+1)*totalDays/bucketCount);const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+offset);const next=new Date(start.getFullYear(),start.getMonth(),start.getDate()+nextOffset);const amount=washes.filter(w=>inRange(w.completed_at,d,next)).reduce((s,w)=>s+Number(w.price),0);return {label:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),amount};});
   return {washes,revenue,split,days,average:washes.length?revenue/washes.length:0};
  },[query.data,start,end]);
  const max=Math.max(...metrics.days.map(d=>d.amount),1);
