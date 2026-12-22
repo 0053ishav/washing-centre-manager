@@ -102,8 +102,18 @@ export default function NewWashScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={styles.navigationHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.backIcon, { color: colors.text }]}>‹</Text>
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>New wash</Text>
+        </View>
         <View style={{ gap: 6 }}>
-          <Text style={[styles.title, { color: colors.text }]}>Record a wash</Text>
           <Text style={[styles.subtitle, { color: colors.mutedText }]}>Choose the vehicle category and a service that covers it. The service price is applied automatically.</Text>
         </View>
 
@@ -236,7 +246,10 @@ export default function NewWashScreen() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 20, gap: 14, paddingBottom: 36 },
-  title: { fontSize: 25, fontWeight: '800' },
+  navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
+  backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
+  headerTitle: { fontSize: 21, fontWeight: '800' },
   subtitle: { fontSize: 13, lineHeight: 19 },
   label: { fontSize: 14, fontWeight: '800' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
