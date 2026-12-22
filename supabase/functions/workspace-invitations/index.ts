@@ -57,6 +57,17 @@ async function sendInvitationEmail(email: string, role: InvitationRole, url: str
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method === 'GET') {
+    const token = new URL(request.url).searchParams.get('token');
+    if (!token || token.length < 32 || token.length > 256) {
+      return respond({ error: 'Invalid invitation link.' }, 400);
+    }
+    const appScheme = Deno.env.get('INVITATION_APP_SCHEME') ?? 'washingcentre';
+    return new Response(null, {
+      status: 302,
+      headers: { Location: appScheme + '://invite/' + encodeURIComponent(token) },
+    });
+  }
   if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405);
 
   const authorization = request.headers.get('Authorization');
@@ -120,25 +131,38 @@ Deno.serve(async (request: Request) => {
         }>;
       };
 
-      const emails = clerkUser.email_addresses ?? [];
-      const verifiedEmail =
-        emails.find((item) => item.id === clerkUser.primary_email_address_id && item.verification?.status === 'verified') ??
-        emails.find((item) => item.verification?.status === 'verified');
+      const verifiedEmails = (clerkUser.email_addresses ?? [])
+        .filter((item) => item.verification?.status === 'verified')
+        .map((item) => item.email_address);
 
-      if (!verifiedEmail) {
+      if (!verifiedEmails.length) {
         return respond({ error: 'Verify your email address in your account before accepting this invitation.' }, 403);
       }
 
       const adminClient = createClient(supabaseUrl, serviceRoleKey, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
-      const { data: workspaceId, error } = await adminClient.rpc('accept_workspace_invitation', {
-        p_token: body.token,
-        p_user_id: userId,
-        p_verified_email: verifiedEmail.email_address,
-      });
-      if (error) return respond({ error: error.message }, 400);
-      return respond({ workspaceId });
+      let acceptedWorkspaceId: string | null = null;
+      let lastError: string | null = null;
+      for (const verifiedEmail of verifiedEmails) {
+        const { data: workspaceId, error } = await adminClient.rpc('accept_workspace_invitation', {
+          p_token: body.token,
+          p_user_id: userId,
+          p_verified_email: verifiedEmail,
+        });
+        if (!error && workspaceId) {
+          acceptedWorkspaceId = workspaceId;
+          break;
+        }
+        lastError = error?.message ?? lastError;
+        if (error && !error.message.toLowerCase().includes('email address')) {
+          return respond({ error: error.message }, 400);
+        }
+      }
+      if (!acceptedWorkspaceId) {
+        return respond({ error: lastError ?? 'Sign in with the email address that received this invitation.' }, 403);
+      }
+      return respond({ workspaceId: acceptedWorkspaceId });
     }
 
     if (action === 'revoke') {
@@ -186,7 +210,7 @@ Deno.serve(async (request: Request) => {
       return respond({ error: 'The invitation was created but no invitation token was returned.' }, 500);
     }
 
-    const baseUrl = Deno.env.get('INVITATION_URL_BASE') ?? 'washingcentre://invite/';
+    const baseUrl = Deno.env.get('INVITATION_URL_BASE') ?? supabaseUrl.replace(/\/$/, '') + '/functions/v1/workspace-invitations?token=';
     const invitationUrl = baseUrl + invitationResult.token;
 
     if (body.channel === 'email') {

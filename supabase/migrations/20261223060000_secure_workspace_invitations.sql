@@ -58,7 +58,7 @@ begin
     raise exception 'Enter a valid email address' using errcode = '22023';
   end if;
 
-  if p_role not in ('manager', 'viewer') then
+  if p_role is null or p_role not in ('manager', 'viewer') then
     raise exception 'Invitations can only assign manager or viewer roles' using errcode = '22023';
   end if;
 

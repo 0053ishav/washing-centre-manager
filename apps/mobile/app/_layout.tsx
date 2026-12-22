@@ -117,6 +117,8 @@ function RootLayoutNav() {
       return;
     }
 
+    if (firstSegment === 'invite') return;
+
     if (workspaceError) {
       if (firstSegment !== 'workspace-error') router.replace('/workspace-error' as Href);
       return;
