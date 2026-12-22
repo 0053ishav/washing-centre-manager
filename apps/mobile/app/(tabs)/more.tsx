@@ -1,21 +1,164 @@
-import { useClerk } from '@clerk/expo';
+import { useClerk, useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
-export default function MoreScreen() {
-  const router = useRouter(); const { signOut } = useClerk(); const { activeMembership } = useWorkspace(); const { colors } = useAppTheme();
-  const items = [
-    ...(activeMembership?.role === 'owner'
-      ? [{ title: 'Wash services', description: 'Create and manage service prices', route: '/services' as const }]
-      : []),
-    { title: 'Workspace', description: activeMembership?.workspace.name ?? 'Manage your workspace', route: '/(tabs)/workspace' as const },
-    { title: 'Appearance', description: 'System, light and dark theme', route: '/(tabs)/settings' as const },
-  ];
-  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><View style={[styles.container, { backgroundColor: colors.background }]}><Text style={[styles.title, { color: colors.text }]}>More</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>Occasional workspace and app options.</Text>
-    <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>{items.map((item, i) => <Pressable key={item.title} onPress={() => router.push(item.route)} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}><View style={{ flex: 1, gap: 4 }}><Text style={[styles.itemTitle, { color: colors.text }]}>{item.title}</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>{item.description}</Text></View><Text style={{ color: colors.mutedText, fontSize: 25 }}>›</Text></Pressable>)}</View>
-    <Pressable onPress={() => void signOut()} style={[styles.signOut, { borderColor: colors.border }]}><Text style={{ color: colors.text, fontWeight: '700' }}>Sign out</Text></Pressable>
-  </View></SafeAreaView>;
+
+type MoreRowProps = {
+  title: string;
+  description?: string;
+  onPress: () => void;
+  icon: string;
+  danger?: boolean;
+};
+
+function MoreRow({ title, description, onPress, icon, danger = false }: MoreRowProps) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
+      <View style={[styles.rowIcon, { backgroundColor: colors.background }]}>
+        <Text style={{ fontSize: 19 }}>{icon}</Text>
+      </View>
+      <View style={styles.rowCopy}>
+        <Text style={[styles.rowTitle, { color: danger ? colors.danger : colors.text }]}>{title}</Text>
+        {description ? <Text style={[styles.rowDescription, { color: colors.mutedText }]}>{description}</Text> : null}
+      </View>
+      <Text style={{ color: colors.mutedText, fontSize: 24 }}>›</Text>
+    </Pressable>
+  );
 }
-const styles = StyleSheet.create({ container: { flex: 1, padding: 20, gap: 12 }, title: { fontSize: 25, fontWeight: '800' }, subtitle: { fontSize: 13, lineHeight: 19 }, group: { borderWidth: 1, borderRadius: 14, overflow: 'hidden', marginTop: 8 }, item: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 12 }, itemTitle: { fontSize: 15, fontWeight: '700' }, signOut: { minHeight: 48, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 12 } });
+
+export default function MoreScreen() {
+  const router = useRouter();
+  const { signOut } = useClerk();
+  const { user } = useUser();
+  const { activeMembership } = useWorkspace();
+  const { colors } = useAppTheme();
+
+  const displayName = user?.fullName?.trim() || user?.firstName?.trim() || 'Account';
+  const email = user?.primaryEmailAddress?.emailAddress || 'No email address';
+  const role = activeMembership?.role
+    ? activeMembership.role.charAt(0).toUpperCase() + activeMembership.role.slice(1)
+    : 'Workspace member';
+
+  const confirmSignOut = () => {
+    Alert.alert('Sign out?', 'You can sign back in at any time.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+    ]);
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
+        <Text style={[styles.subtitle, { color: colors.mutedText }]}>Account, workspace and app preferences.</Text>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/account')}
+          style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.avatarText, { color: colors.onPrimary }]}>
+              {displayName.slice(0, 1).toUpperCase()}
+            </Text>
+          </View>
+          <View style={styles.profileCopy}>
+            <Text numberOfLines={1} style={[styles.profileName, { color: colors.text }]}>{displayName}</Text>
+            <Text numberOfLines={1} style={[styles.rowDescription, { color: colors.mutedText }]}>{email}</Text>
+            <Text style={[styles.role, { color: colors.primary }]}>{role}</Text>
+          </View>
+          <Text style={{ color: colors.mutedText, fontSize: 24 }}>›</Text>
+        </Pressable>
+
+        <Text style={[styles.sectionLabel, { color: colors.mutedText }]}>BUSINESS</Text>
+        <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <MoreRow
+            icon="🏢"
+            title="Workspace"
+            description={activeMembership?.workspace.name ?? 'Workspace details'}
+            onPress={() => router.push('/workspace-details')}
+          />
+          <View style={[styles.separator, { backgroundColor: colors.border }]} />
+          <MoreRow
+            icon="🔀"
+            title="Switch workspace"
+            description="Choose another workspace"
+            onPress={() => router.push('/(tabs)/workspace')}
+          />
+          {activeMembership?.role === 'owner' ? (
+            <>
+              <View style={[styles.separator, { backgroundColor: colors.border }]} />
+              <MoreRow
+                icon="🧼"
+                title="Wash services"
+                description="Manage services and prices"
+                onPress={() => router.push('/services')}
+              />
+            </>
+          ) : null}
+        </View>
+
+        <Text style={[styles.sectionLabel, { color: colors.mutedText }]}>PREFERENCES</Text>
+        <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <MoreRow
+            icon="🎨"
+            title="Appearance"
+            description="System, light and dark theme"
+            onPress={() => router.push('/(tabs)/settings')}
+          />
+        </View>
+
+        <Text style={[styles.sectionLabel, { color: colors.mutedText }]}>HELP & INFORMATION</Text>
+        <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <MoreRow
+            icon="💬"
+            title="Help & Support"
+            description="Troubleshooting and getting help"
+            onPress={() => router.push('/about?section=support')}
+          />
+          <View style={[styles.separator, { backgroundColor: colors.border }]} />
+          <MoreRow
+            icon="ℹ️"
+            title="About Car Wash Manager"
+            description="App information and version"
+            onPress={() => router.push('/about')}
+          />
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={confirmSignOut}
+          style={[styles.signOut, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <Text style={{ color: colors.danger, fontSize: 15, fontWeight: '800' }}>Sign out</Text>
+        </Pressable>
+        <Text style={[styles.footer, { color: colors.mutedText }]}>Car Wash Manager</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flexGrow: 1, padding: 20, gap: 10, paddingBottom: 34 },
+  title: { fontSize: 26, fontWeight: '900' },
+  subtitle: { fontSize: 13, lineHeight: 19, marginBottom: 8 },
+  profileCard: { minHeight: 88, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 21, fontWeight: '900' },
+  profileCopy: { flex: 1, gap: 3 },
+  profileName: { fontSize: 16, fontWeight: '800' },
+  role: { fontSize: 11, fontWeight: '800', marginTop: 2 },
+  sectionLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, marginTop: 8, marginBottom: 1 },
+  group: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  row: { minHeight: 68, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  rowIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  rowCopy: { flex: 1, gap: 3 },
+  rowTitle: { fontSize: 14, fontWeight: '800' },
+  rowDescription: { fontSize: 12, lineHeight: 17 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: 61 },
+  signOut: { minHeight: 50, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  footer: { textAlign: 'center', fontSize: 11, marginTop: 8 },
+});
