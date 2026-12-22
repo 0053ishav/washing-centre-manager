@@ -224,7 +224,13 @@ export default function HomeScreen() {
           <>
             <View style={styles.sectionHeading}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Today's summary</Text>
-              <Text style={[styles.sectionHint, { color: colors.mutedText }]}>Live totals</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/financials')}
+                hitSlop={8}
+              >
+                <Text style={[styles.viewAll, { color: colors.primary }]}>Full financials ›</Text>
+              </Pressable>
             </View>
             <View style={styles.metricsGrid}>
               <MetricCard
@@ -352,37 +358,37 @@ function StatusItem({ label, count, tone, colors }: { label: string; count: numb
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 18, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.4, marginBottom: 5 },
-  title: { fontSize: 27, fontWeight: '800' },
-  date: { fontSize: 12, marginTop: 5 },
-  addButton: { minHeight: 43, paddingHorizontal: 13, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  addButtonText: { fontSize: 13, fontWeight: '800' },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  sectionTitle: { fontSize: 17, fontWeight: '800' },
-  sectionHint: { fontSize: 11 },
-  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  metricCard: { width: '48%', flexGrow: 1, minHeight: 112, borderWidth: 1, borderRadius: 15, padding: 13, justifyContent: 'space-between', gap: 7 },
-  metricLabel: { fontSize: 11, fontWeight: '600' },
-  metricValue: { fontSize: 23, fontWeight: '800' },
-  metricHint: { fontSize: 10 },
-  statusPanel: { borderWidth: 1, borderRadius: 15, paddingVertical: 15, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 3 },
+  title: { fontSize: 24, fontWeight: '800' },
+  date: { fontSize: 11, marginTop: 3 },
+  addButton: { minHeight: 38, paddingHorizontal: 11, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  addButtonText: { fontSize: 12, fontWeight: '800' },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 1 },
+  sectionTitle: { fontSize: 15, fontWeight: '800' },
+  sectionHint: { fontSize: 10 },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  metricCard: { width: '48%', flexGrow: 1, minHeight: 92, borderWidth: 1, borderRadius: 12, padding: 10, justifyContent: 'space-between', gap: 5 },
+  metricLabel: { fontSize: 10, fontWeight: '600' },
+  metricValue: { fontSize: 20, fontWeight: '800' },
+  metricHint: { fontSize: 9 },
+  statusPanel: { borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
   statusItem: { flex: 1, alignItems: 'center', gap: 4 },
   statusDot: { width: 7, height: 7, borderRadius: 4, marginBottom: 1 },
-  statusCount: { fontSize: 21, fontWeight: '800' },
-  statusLabel: { fontSize: 10, textAlign: 'center' },
+  statusCount: { fontSize: 18, fontWeight: '800' },
+  statusLabel: { fontSize: 9, textAlign: 'center' },
   statusDivider: { width: 1, height: 30 },
   viewAll: { fontSize: 13, fontWeight: '700' },
-  washRow: { borderWidth: 1, borderRadius: 13, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  washCardContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  vehicleIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  vehicleEmoji: { fontSize: 21 },
+  washRow: { borderWidth: 1, borderRadius: 11, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  washCardContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  vehicleIcon: { width: 34, height: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  vehicleEmoji: { fontSize: 18 },
   washDetails: { flex: 1, gap: 4 },
-  washName: { fontSize: 14, fontWeight: '700' },
-  washMeta: { fontSize: 10, textTransform: 'capitalize' },
+  washName: { fontSize: 12, fontWeight: '700' },
+  washMeta: { fontSize: 9, textTransform: 'capitalize' },
   washAmount: { alignItems: 'flex-end', gap: 4, maxWidth: 92 },
-  completeButton: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  completeButton: { width: 27, height: 27, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   completeButtonText: { fontSize: 17, fontWeight: '900', lineHeight: 20 },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, padding: 18, gap: 7 },
   emptyTitle: { fontSize: 14, fontWeight: '700' },
