@@ -44,6 +44,7 @@ export default function NewWashScreen() {
 
   const [category, setCategory] = useState('car');
   const [serviceId, setServiceId] = useState<string | null>(null);
+  const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed' | 'cancelled'>('pending');
   const [notes, setNotes] = useState('');
   const [vehicleDetailsExpanded, setVehicleDetailsExpanded] = useState(false);
   const [registrationNumber, setRegistrationNumber] = useState('');
@@ -87,7 +88,7 @@ export default function NewWashScreen() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!workspaceId || !selectedService) throw new Error('Select a service before saving.');
-      const { error } = await supabase.rpc('create_wash_with_vehicle', {
+      const { data: washRecordId, error } = await supabase.rpc('create_wash_with_vehicle', {
         p_workspace_id: workspaceId,
         p_wash_service_id: selectedService.id,
         p_vehicle_category: category,
@@ -95,6 +96,15 @@ export default function NewWashScreen() {
         p_registration_number: registrationNumber.trim() || null,
       });
       if (error) throw error;
+      if (!washRecordId) throw new Error('Wash was created but its ID was not returned.');
+      if (status !== 'pending') {
+        const { error: statusError } = await supabase
+          .from('wash_records')
+          .update({ status, completed_at: status === 'completed' ? new Date().toISOString() : null })
+          .eq('id', washRecordId)
+          .eq('workspace_id', workspaceId);
+        if (statusError) throw statusError;
+      }
     },
     onSuccess: async () => {
       await Promise.all([
@@ -238,6 +248,32 @@ export default function NewWashScreen() {
           </View>
         ) : null}
 
+        <Text style={[styles.label, { color: colors.text }]}>3. Wash status</Text>
+        <View style={styles.statusChoices}>
+          {([
+            { value: 'pending', label: 'Pending' },
+            { value: 'in_progress', label: 'In progress' },
+            { value: 'completed', label: 'Completed' },
+            { value: 'cancelled', label: 'Cancelled' },
+          ] as const).map((option) => {
+            const selected = status === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => setStatus(option.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                style={[
+                  styles.statusOption,
+                  { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border },
+                ]}
+              >
+                <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <Text style={[styles.label, { color: colors.text }]}>Notes (optional)</Text>
         <TextInput
           value={notes}
@@ -274,6 +310,8 @@ const styles = StyleSheet.create({
   detailsToggle: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   detailsCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9 },
   serviceHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  statusChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statusOption: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center' },
   service: { borderWidth: 1, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
   serviceVehicleIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   serviceVehicleEmoji: { fontSize: 21 },
