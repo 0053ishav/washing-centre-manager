@@ -62,11 +62,15 @@ Deno.serve(async (request: Request) => {
     if (!token || token.length < 32 || token.length > 256) {
       return respond({ error: 'Invalid invitation link.' }, 400);
     }
-    const appScheme = Deno.env.get('INVITATION_APP_SCHEME') ?? 'washingcentre';
-    return new Response(null, {
-      status: 302,
-      headers: { Location: appScheme + '://invite/' + encodeURIComponent(token) },
-    });
+    const appScheme = Deno.env.get('INVITATION_APP_SCHEME') ?? 'washingcentre-dev';
+    const appLink = appScheme + '://invite/' + encodeURIComponent(token);
+    return new Response(
+      '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=' + appLink + '"><title>Workspace invitation</title></head>' +
+      '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.5;color:#172033"><h2>Opening Washing Centre Manager…</h2>' +
+      '<p>If the app does not open automatically, tap below.</p><p><a href="' + appLink + '">Open invitation in the app</a></p>' +
+      '<p>If you do not have the app installed, install it and open this invitation link again.</p></body></html>',
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' } },
+    );
   }
   if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405);
 
