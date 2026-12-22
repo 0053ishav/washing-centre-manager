@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Alert, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -40,6 +40,7 @@ export default function ExpensesScreen() {
   const { userId } = useAuth();
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const workspaceId = activeMembership?.workspace_id;
   const query = useFinancialData(supabase, workspaceId);
@@ -152,7 +153,7 @@ export default function ExpensesScreen() {
       </ScrollView>
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => !saving && setModalVisible(false)}>
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: Math.max(insets.bottom, 18) }]}>
             <View style={styles.modalHeader}><Text style={[styles.modalTitle, { color: colors.text }]}>{editing ? 'Edit expense' : 'Add expense'}</Text><Pressable disabled={saving} onPress={() => setModalVisible(false)}><Text style={{ color: colors.mutedText, fontSize: 25 }}>×</Text></Pressable></View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 13 }}>
               <View style={styles.field}><Text style={[styles.label, { color: colors.text }]}>Amount (₹)</Text><TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.mutedText} style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]} /></View>
