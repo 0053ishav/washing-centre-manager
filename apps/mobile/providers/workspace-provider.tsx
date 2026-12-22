@@ -53,7 +53,7 @@ type WorkspaceContextValue = {
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: PropsWithChildren) {
-  const { isLoaded, isSignedIn, userId } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const [activeWorkspaceId, setActiveWorkspaceIdState] = useState<string | null>(null);

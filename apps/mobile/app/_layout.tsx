@@ -1,14 +1,22 @@
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Href, useRouter, useSegments } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider as RouterThemeProvider,
+  type Href,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/components/useColorScheme';
+import { AppThemeProvider, useAppTheme } from '@/theme';
 import { SupabaseProvider } from '@/providers/supabase-provider';
 import { WorkspaceProvider, useWorkspace } from '@/providers/workspace-provider';
 
@@ -59,20 +67,22 @@ export default function RootLayout() {
 
   return (
     <ClerkProvider publishableKey={clerkPublishableKey} tokenCache={tokenCache}>
-      <QueryClientProvider client={queryClient}>
-        <SupabaseProvider>
-          <WorkspaceProvider>
-            <RootLayoutNav />
-          </WorkspaceProvider>
-        </SupabaseProvider>
-      </QueryClientProvider>
+      <AppThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <SupabaseProvider>
+            <WorkspaceProvider>
+              <RootLayoutNav />
+            </WorkspaceProvider>
+          </SupabaseProvider>
+        </QueryClientProvider>
+      </AppThemeProvider>
     </ClerkProvider>
   );
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { colorScheme, colors, isReady } = useAppTheme();
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { isLoading: workspaceLoading, memberships, error: workspaceError } = useWorkspace();
   const segments = useSegments();
   const router = useRouter();
@@ -116,24 +126,42 @@ function RootLayoutNav() {
     workspaceLoading,
   ]);
 
-  if (!isLoaded || (isSignedIn && workspaceLoading)) {
+  if (!isReady || !isLoaded || (isSignedIn && workspaceLoading)) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
+  const routerTheme = {
+    ...(colorScheme === 'dark' ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(colorScheme === 'dark' ? DarkTheme.colors : DefaultTheme.colors),
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.danger,
+    },
+  };
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
+    <RouterThemeProvider value={routerTheme}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="workspace-error" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
-    </ThemeProvider>
+    </RouterThemeProvider>
   );
 }
 
@@ -143,7 +171,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#fff',
   },
   title: {
     fontSize: 20,
