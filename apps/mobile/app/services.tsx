@@ -332,41 +332,105 @@ export default function ServicesScreen() {
 
         {query.isPending ? <ActivityIndicator color={colors.primary} /> : null}
         {query.error ? <Text style={{ color: colors.danger }}>Couldn't load services.</Text> : null}
-        {query.data?.map((service) => (
-          <View key={service.id} style={[styles.service, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
-              <Text style={[styles.subtitle, { color: colors.mutedText }]}>
-                {service.vehicle_categories.map(categoryLabel).join(', ')}
-              </Text>
-              {service.vehicle_categories.includes('car') ? (
-                <Text style={[styles.subtitle, { color: colors.mutedText }]}>
-                  Sizes: {service.car_sizes.length ? service.car_sizes.map(categoryLabel).join(', ') : 'All sizes'} · Colours: {service.car_colors.length ? service.car_colors.map(categoryLabel).join(', ') : 'All colours'}
-                </Text>
-              ) : null}
-              <Text style={[styles.subtitle, { color: colors.mutedText }]}>₹{Number(service.price).toFixed(2)}</Text>
-              {service.description ? <Text style={[styles.subtitle, { color: colors.mutedText }]}>{service.description}</Text> : null}
+        {query.data?.map((service) => {
+          const serviceCategories = service.vehicle_categories ?? [service.vehicle_category];
+          const hasCarCategory = serviceCategories.includes('car');
+          const sizes = service.car_sizes ?? [];
+          const vehicleColors = service.car_colors ?? [];
+
+          return (
+            <View
+              key={service.id}
+              style={[
+                styles.serviceCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.serviceCardTop}>
+                <View style={styles.serviceIdentity}>
+                  <Text style={[styles.serviceName, { color: colors.text }]}>{service.name}</Text>
+                  {service.description ? (
+                    <Text style={[styles.serviceDescription, { color: colors.mutedText }]} numberOfLines={2}>
+                      {service.description}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.priceBlock}>
+                  <Text style={[styles.priceAmount, { color: colors.primary }]}>
+                    ₹{Number(service.price).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                  </Text>
+                  <Text style={[styles.priceCaption, { color: colors.mutedText }]}>PER WASH</Text>
+                </View>
+              </View>
+
+              <View style={styles.serviceDivider}>
+                <View style={[styles.detailSection, { borderColor: colors.border }]}>
+                  <Text style={[styles.detailLabel, { color: colors.mutedText }]}>VEHICLE TYPE</Text>
+                  <View style={styles.serviceChips}>
+                    {serviceCategories.map((category) => (
+                      <View
+                        key={category}
+                        style={[styles.categoryChip, { backgroundColor: colors.background, borderColor: colors.border }]}
+                      >
+                        <Text style={[styles.categoryChipText, { color: colors.text }]}>
+                          {categoryLabel(category)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+
+                {hasCarCategory ? (
+                  <View style={styles.detailSection}>
+                    <Text style={[styles.detailLabel, { color: colors.mutedText }]}>CAR OPTIONS</Text>
+                    <View style={styles.optionLines}>
+                      <View style={styles.optionLine}>
+                        <Text style={[styles.optionKey, { color: colors.mutedText }]}>Size</Text>
+                        <Text style={[styles.optionValue, { color: colors.text }]}>
+                          {sizes.length ? sizes.map(categoryLabel).join(' · ') : 'All sizes'}
+                        </Text>
+                      </View>
+                      <View style={styles.optionLine}>
+                        <Text style={[styles.optionKey, { color: colors.mutedText }]}>Colour</Text>
+                        <Text style={[styles.optionValue, { color: colors.text }]}>
+                          {vehicleColors.length ? vehicleColors.map(categoryLabel).join(' · ') : 'All colours'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={styles.serviceActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setEditingId(service.id);
+                    setEditingOriginalName(service.name);
+                    setName(service.name);
+                    setCategories(serviceCategories);
+                    setCarSizes(sizes);
+                    setCarColors(vehicleColors);
+                    setPrice(String(service.price));
+                    setDescription(service.description ?? '');
+                    setErrorText(null);
+                  }}
+                  style={[styles.actionButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+                >
+                  <Text style={[styles.actionText, { color: colors.primary }]}>Edit service</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={archive.isPending}
+                  onPress={() => archive.mutate(service.id)}
+                  style={[styles.actionButton, { backgroundColor: colors.background, borderColor: colors.border, opacity: archive.isPending ? 0.5 : 1 }]}
+                >
+                  <Text style={[styles.actionText, { color: colors.danger }]}>Archive</Text>
+                </Pressable>
+              </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: 14 }}>
-              <Pressable onPress={() => {
-                setEditingId(service.id);
-                setEditingOriginalName(service.name);
-                setName(service.name);
-                setCategories(service.vehicle_categories ?? [service.vehicle_category]);
-                setCarSizes(service.car_sizes ?? []);
-                setCarColors(service.car_colors ?? []);
-                setPrice(String(service.price));
-                setDescription(service.description ?? '');
-                setErrorText(null);
-              }}>
-                <Text style={{ color: colors.primary, fontWeight: '700' }}>Edit</Text>
-              </Pressable>
-              <Pressable disabled={archive.isPending} onPress={() => archive.mutate(service.id)}>
-                <Text style={{ color: colors.danger, fontWeight: '700' }}>Archive</Text>
-              </Pressable>
-            </View>
-          </View>
-        ))}
+          );
+        })}
         {!query.isPending && !query.data?.length ? (
           <Text style={[styles.subtitle, { color: colors.mutedText }]}>No services yet. Add your first service above.</Text>
         ) : null}
@@ -393,6 +457,25 @@ const styles = StyleSheet.create({
   submit: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 18, fontWeight: '800', marginTop: 8 },
-  service: { borderWidth: 1, borderRadius: 12, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  serviceName: { fontSize: 15, fontWeight: '700' },
+  serviceCard: { borderWidth: 1, borderRadius: 16, padding: 15, gap: 13 },
+  serviceCardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  serviceIdentity: { flex: 1, gap: 4 },
+  serviceName: { fontSize: 18, fontWeight: '800', letterSpacing: 0.1 },
+  serviceDescription: { fontSize: 12, lineHeight: 17 },
+  priceBlock: { alignItems: 'flex-end', gap: 1 },
+  priceAmount: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  priceCaption: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  serviceDivider: { borderTopWidth: 1, borderTopColor: 'transparent', gap: 11 },
+  detailSection: { gap: 7 },
+  detailLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
+  serviceChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  categoryChip: { borderWidth: 1, borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 },
+  categoryChipText: { fontSize: 11, fontWeight: '700' },
+  optionLines: { gap: 5 },
+  optionLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  optionKey: { width: 48, fontSize: 11, fontWeight: '600' },
+  optionValue: { flex: 1, fontSize: 12, fontWeight: '700' },
+  serviceActions: { flexDirection: 'row', gap: 8, paddingTop: 2 },
+  actionButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontSize: 12, fontWeight: '800' },
 });
