@@ -75,7 +75,7 @@ export default function AboutScreen() {
               <View style={[styles.brandIcon, { backgroundColor: colors.primary }]}>
                 <Text style={{ fontSize: 27 }}>🚿</Text>
               </View>
-              <Text style={[styles.brandTitle, { color: colors.text }]}>Car Wash Manager</Text>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>Washing Centre Manager</Text>
               <Text style={[styles.body, { color: colors.mutedText }]}>Simple tools to manage daily wash operations, customers, and collections.</Text>
             </View>
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
