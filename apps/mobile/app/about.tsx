@@ -1,0 +1,79 @@
+import Constants from 'expo-constants';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useAppTheme } from '@/theme';
+
+export default function AboutScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ section?: string }>();
+  const { colors } = useAppTheme();
+  const version = Constants.expoConfig?.version ?? 'Development build';
+  const showSupport = params.section === 'support';
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={{ color: colors.text, fontSize: 22 }}>‹</Text>
+        </Pressable>
+        <Text style={[styles.title, { color: colors.text }]}>{showSupport ? 'Help & Support' : 'About'}</Text>
+        <Text style={[styles.subtitle, { color: colors.mutedText }]}>
+          {showSupport ? 'A few steps to help resolve common issues.' : 'Information about the app running your wash centre.'}
+        </Text>
+
+        {showSupport ? (
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.heading, { color: colors.text }]}>Business data or workspace access</Text>
+            <Text style={[styles.body, { color: colors.mutedText }]}>Contact your workspace owner if a customer, vehicle, wash, payment, or workspace detail looks incorrect. Workspace owners manage member access.</Text>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <Text style={[styles.heading, { color: colors.text }]}>Sign-in problems</Text>
+            <Text style={[styles.body, { color: colors.mutedText }]}>Check your internet connection, then close and reopen the app. If your session has expired, sign in again from the account screen.</Text>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <Text style={[styles.heading, { color: colors.text }]}>Something did not save?</Text>
+            <Text style={[styles.body, { color: colors.mutedText }]}>Do not assume a failed save was recorded. Check the relevant list before submitting again, and retry when your connection is stable.</Text>
+          </View>
+        ) : (
+          <>
+            <View style={[styles.brandCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={[styles.brandIcon, { backgroundColor: colors.primary }]}>
+                <Text style={{ fontSize: 27 }}>🚿</Text>
+              </View>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>Car Wash Manager</Text>
+              <Text style={[styles.body, { color: colors.mutedText }]}>Simple tools to manage daily wash operations, customers, and collections.</Text>
+            </View>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.versionRow}>
+                <Text style={[styles.body, { color: colors.mutedText }]}>App version</Text>
+                <Text style={[styles.version, { color: colors.text }]}>{version}</Text>
+              </View>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <View style={styles.versionRow}>
+                <Text style={[styles.body, { color: colors.mutedText }]}>Platform</Text>
+                <Text style={[styles.version, { color: colors.text }]}>Android</Text>
+              </View>
+            </View>
+            <Text style={[styles.note, { color: colors.mutedText }]}>Privacy and terms pages are not linked here until the legal operator details and publication review are complete.</Text>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
+  back: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 26, fontWeight: '900' },
+  subtitle: { fontSize: 13, lineHeight: 19 },
+  card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 15, marginTop: 8 },
+  heading: { fontSize: 14, fontWeight: '800', marginTop: 15, marginBottom: 6 },
+  body: { fontSize: 13, lineHeight: 20 },
+  divider: { height: StyleSheet.hairlineWidth, marginTop: 14 },
+  brandCard: { borderWidth: 1, borderRadius: 16, padding: 20, alignItems: 'center', gap: 9, marginTop: 8 },
+  brandIcon: { width: 58, height: 58, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  brandTitle: { fontSize: 19, fontWeight: '900' },
+  versionRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  version: { fontSize: 13, fontWeight: '800' },
+  note: { fontSize: 11, lineHeight: 17, marginTop: 4 },
+});
