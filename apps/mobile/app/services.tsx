@@ -241,6 +241,15 @@ export default function ServicesScreen() {
             <Text style={[styles.backIcon, { color: colors.text }]}>‹</Text>
           </Pressable>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Wash services</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View archived services"
+            onPress={() => router.push('/services/archive')}
+            style={[styles.archiveLink, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.archiveIcon, { color: colors.primary }]}>▤</Text>
+            <Text style={[styles.archiveLinkText, { color: colors.text }]}>Archived</Text>
+          </Pressable>
         </View>
         <Text style={[styles.subtitle, { color: colors.mutedText }]}>
           One service can cover multiple vehicle categories, sizes and colours. Set one price for the service.
@@ -473,7 +482,10 @@ const styles = StyleSheet.create({
   navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  headerTitle: { fontSize: 21, fontWeight: '800' },
+  headerTitle: { fontSize: 21, fontWeight: '800', flex: 1 },
+  archiveLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
+  archiveIcon: { fontSize: 17, fontWeight: '800' },
+  archiveLinkText: { fontSize: 12, fontWeight: '800' },
   subtitle: { fontSize: 13, lineHeight: 19 },
   form: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9, marginTop: 6 },
   label: { fontSize: 13, fontWeight: '800' },
