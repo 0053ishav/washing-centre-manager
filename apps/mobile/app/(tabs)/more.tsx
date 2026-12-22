@@ -1,6 +1,6 @@
 import { useClerk, useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -62,9 +62,17 @@ export default function MoreScreen() {
           style={[styles.profileCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >
           <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.avatarText, { color: colors.onPrimary }]}>
-              {displayName.slice(0, 1).toUpperCase()}
-            </Text>
+            {user?.imageUrl ? (
+              <Image
+                accessibilityLabel="Profile photo"
+                source={{ uri: user.imageUrl }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text style={[styles.avatarText, { color: colors.onPrimary }]}>
+                {displayName.slice(0, 1).toUpperCase()}
+              </Text>
+            )}
           </View>
           <View style={styles.profileCopy}>
             <Text numberOfLines={1} style={[styles.profileName, { color: colors.text }]}>{displayName}</Text>
@@ -149,6 +157,7 @@ const styles = StyleSheet.create({
   profileCard: { minHeight: 88, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 21, fontWeight: '900' },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 24 },
   profileCopy: { flex: 1, gap: 3 },
   profileName: { fontSize: 16, fontWeight: '800' },
   role: { fontSize: 11, fontWeight: '800', marginTop: 2 },
