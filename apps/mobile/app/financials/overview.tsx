@@ -50,6 +50,8 @@ export default function FinancialOverviewScreen() {
       : inRange(w.created_at, start, end));
     const payments = (query.data?.payments ?? []).filter(p => inRange(p.paid_at, start, end) && !p.reversed_at);
     const revenue = completed.reduce((sum, wash) => sum + Number(wash.price), 0);
+    const expenses = (query.data?.expenses ?? []).filter(expense => inRange(expense.spent_at, start, end));
+    const expenseTotal = expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
     const collected = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
     const split = methods.map(method => ({
       label: methodName[method],
@@ -75,7 +77,7 @@ export default function FinancialOverviewScreen() {
     const statuses = (['completed', 'pending', 'in_progress', 'cancelled'] as const)
       .map(status => ({ label: statusName[status], count: activity.filter(w => w.status === status).length }));
     return {
-      completed, activity, revenue, collected, split, days, busiestDays,
+      completed, activity, revenue, collected, split, days, busiestDays, expenseTotal, profit: revenue - expenseTotal,
       average: completed.length ? revenue / completed.length : 0,
       vehicles: countBy(completed.map(w => w.vehicle_category), 'Unspecified vehicle'),
       services: countBy(completed.map(w => w.service_name), 'Unspecified service'),
@@ -112,6 +114,8 @@ export default function FinancialOverviewScreen() {
             <Metric label="Average per wash" value={money(metrics.average)} colors={colors} />
             <Metric label="Wash revenue" value={money(metrics.revenue)} colors={colors} />
             <Metric label="Collected" value={money(metrics.collected)} colors={colors} />
+            <Metric label="Expenses" value={money(metrics.expenseTotal)} colors={colors} />
+            <Metric label="Estimated profit" value={money(metrics.profit)} colors={colors} />
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
