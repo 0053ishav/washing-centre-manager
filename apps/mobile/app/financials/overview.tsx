@@ -14,10 +14,17 @@ const statusName: Record<string, string> = { completed: 'Completed', pending: 'P
 
 type CountItem = { label: string; count: number };
 
+function formatCategoryLabel(value: string) {
+  return value
+    .trim()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, character => character.toUpperCase());
+}
+
 function countBy(values: (string | null | undefined)[], fallback: string): CountItem[] {
   const counts = new Map<string, number>();
   for (const raw of values) {
-    const label = raw?.trim() || fallback;
+    const label = raw?.trim() ? formatCategoryLabel(raw) : fallback;
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return [...counts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
