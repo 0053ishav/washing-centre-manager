@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/expo';
+import { useAuth, useUser } from '@clerk/expo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -54,9 +54,50 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: PropsWithChildren) {
   const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
+  const { user, isLoaded: isUserLoaded } = useUser();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const [activeWorkspaceId, setActiveWorkspaceIdState] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId || !isUserLoaded || !user || user.id !== userId) {
+      return;
+    }
+
+    const email =
+      user.primaryEmailAddress?.emailAddress ??
+      user.emailAddresses[0]?.emailAddress ??
+      null;
+    const displayName =
+      user.fullName?.trim() ||
+      user.firstName?.trim() ||
+      user.username?.trim() ||
+      null;
+
+    let cancelled = false;
+
+    const syncProfile = async () => {
+      const { error } = await supabase.from('profiles').upsert(
+        {
+          id: userId,
+          email,
+          display_name: displayName,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' },
+      );
+
+      if (error && !cancelled) {
+        console.error('Failed to sync Clerk profile to Supabase:', error.message);
+      }
+    };
+
+    void syncProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn, isUserLoaded, supabase, user, userId]);
 
   const membershipsQuery = useQuery({
     queryKey: ['workspace-memberships', userId],
