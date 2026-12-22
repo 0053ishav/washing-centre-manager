@@ -412,15 +412,6 @@ export default function ServicesScreen() {
           const hasCarCategory = serviceCategories.includes('car');
           const sizes = service.car_sizes ?? [];
           const vehicleColors = service.car_colors ?? [];
-          const categoryIcons: Record<string, string> = {
-            car: '🚗',
-            bike: '🏍️',
-            truck: '🚚',
-            tractor: '🚜',
-            auto: '🛺',
-            auto_rickshaw: '🛺',
-            other: '🚙',
-          };
           const colorDots: Record<string, string> = {
             white: '#F4F4F5',
             black: '#27272A',
