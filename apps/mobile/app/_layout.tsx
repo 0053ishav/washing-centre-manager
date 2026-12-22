@@ -162,6 +162,9 @@ function RootLayoutNav() {
         <Stack.Screen name="new-wash" options={{ title: "New wash" }} />
         <Stack.Screen name="wash/[id]" options={{ title: "Wash details" }} />
         <Stack.Screen name="services" options={{ title: "Manage services" }} />
+        <Stack.Screen name="account" options={{ title: 'Account' }} />
+        <Stack.Screen name="workspace-details" options={{ title: 'Workspace' }} />
+        <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </RouterThemeProvider>
