@@ -58,7 +58,7 @@ export default function TabLayout() {
           title: 'Washes',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'car.fill', android: 'directions_car', web: 'car' }}
+              name={{ ios: 'car.fill', android: 'directions_car', web: 'directions_car' }}
               tintColor={color}
               size={21}
             />
@@ -71,7 +71,7 @@ export default function TabLayout() {
           title: 'Customers',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'person.2.fill', android: 'people', web: 'users' }}
+              name={{ ios: 'person.2.fill', android: 'people', web: 'people' }}
               tintColor={color}
               size={21}
             />
@@ -84,7 +84,7 @@ export default function TabLayout() {
           title: 'More',
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: 'ellipsis.circle.fill', android: 'more_horiz', web: 'more-horizontal' }}
+              name={{ ios: 'ellipsis.circle.fill', android: 'more_horiz', web: 'more_horiz' }}
               tintColor={color}
               size={21}
             />
