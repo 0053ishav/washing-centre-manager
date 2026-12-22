@@ -20,7 +20,6 @@ type Service = {
   description: string | null;
   icon_key: string;
 };
-type VehicleCategoryIcon = { category_key: string; icon_key: string };
 
 const DEFAULT_CATEGORIES = ['car', 'bike', 'other'];
 const SIZES = [
