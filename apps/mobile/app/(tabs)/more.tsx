@@ -1,6 +1,7 @@
 import { useClerk, useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';
-import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
@@ -117,7 +118,7 @@ export default function MoreScreen() {
             icon="💬"
             title="Help & Support"
             description="Troubleshooting and getting help"
-            onPress={() => router.push('/about?section=support')}
+            onPress={() => router.push({ pathname: '/about', params: { section: 'support' } })}
           />
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
           <MoreRow
