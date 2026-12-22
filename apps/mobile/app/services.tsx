@@ -151,7 +151,16 @@ export default function ServicesScreen() {
       await queryClient.invalidateQueries({ queryKey: ['wash-services-all', workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ['wash-services', workspaceId] });
     },
-    onError: (error) => setErrorText(error instanceof Error ? error.message : 'Could not save service.'),
+    onError: (error) => {
+      const message =
+        typeof error === 'object' &&
+        error !== null &&
+        'message' in error &&
+        typeof error.message === 'string'
+          ? error.message
+          : 'Could not save service.';
+      setErrorText(message);
+    },
   });
 
   const archive = useMutation({
