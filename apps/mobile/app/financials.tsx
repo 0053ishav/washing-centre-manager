@@ -9,7 +9,6 @@ import { useAppTheme } from '@/theme';
 import FinancialsDateFilter from '@/components/FinancialsDateFilter';
 import { inRange, money, useFinancialData } from '@/components/financials-data';
 
-const DAY = 86400000;
 function startOfMonth() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); }
 function endToday() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()+1); }
 
@@ -98,12 +97,12 @@ const styles=StyleSheet.create({
  back:{width:40,height:40,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},
  title:{fontSize:21,fontWeight:'800'},subtitle:{fontSize:11},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:10},
- kpi:{width:'47%',flexGrow:1,minHeight:112,borderWidth:1,borderRadius:15,padding:12,gap:7},
+ kpi:{width:'47%',flexGrow:1,minHeight:100,borderWidth:1,borderRadius:15,padding:12,gap:7},
  kpiLabel:{fontSize:11,fontWeight:'700'},kpiValue:{fontSize:20,fontWeight:'900',fontVariant:['tabular-nums']},kpiHint:{fontSize:10,lineHeight:14},
  addBadge:{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:20,backgroundColor:colorsTransparent()},
  sectionTitle:{fontSize:15,fontWeight:'800',marginTop:2},
  navList:{borderWidth:1,borderRadius:15,overflow:'hidden'},
- navRow:{minHeight:67,paddingHorizontal:12,paddingVertical:9,flexDirection:'row',alignItems:'center',gap:11},
+ navRow:{minHeight:58,paddingHorizontal:12,paddingVertical:9,flexDirection:'row',alignItems:'center',gap:11},
  navIcon:{width:38,height:38,borderRadius:11,borderWidth:1,alignItems:'center',justifyContent:'center'},
  navTitle:{fontSize:13,fontWeight:'800'},navDetail:{fontSize:10,lineHeight:14,flex:1},
  error:{borderWidth:1,borderRadius:12,padding:14,gap:8},
