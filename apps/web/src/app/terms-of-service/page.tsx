@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Terms of Service", description: "Terms governing access to and use of Washing Centre Manager." };
+export const metadata: Metadata = { alternates: { canonical: "/terms-of-service" }, title: "Terms of Service", description: "Terms governing access to and use of Washing Centre Manager." };
 
 export default function TermsPage() {
   return <><header className="site-header"><Link className="brand" href="/"><span className="brand-mark"><span/><span/><span/></span><span>Washing Centre <b>Manager</b></span></Link><nav><Link href="/">Home</Link><Link href="/privacy-policy">Privacy</Link></nav><Link className="header-cta" href="/">Back to home ↗</Link></header><main className="legal-page"><article className="legal-wrap"><div className="eyebrow">LEGAL</div><h1>Terms of service</h1><p className="legal-updated">Last updated: 21 December 2026</p><div className="legal-notice"><b>Publication checklist:</b> This draft contains legal-operator placeholders and is not ready for publication. Confirm the operator, governing law, support details, commercial terms, and legal wording before launch.</div>
