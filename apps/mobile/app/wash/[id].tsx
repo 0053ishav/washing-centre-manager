@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import {
   ActivityIndicator,
   Alert,
@@ -82,6 +84,10 @@ function formatDate(value: string) {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+function escapeHtml(value: string | number | null | undefined) {
+  return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[character]!);
 }
 
 function label(value: string | null | undefined) {
@@ -290,11 +296,84 @@ export default function WashDetailsScreen() {
     ].filter(Boolean).join('\n');
   };
   const shareReceipt = () => { if (details) void Share.share({ title: 'Wash receipt', message: receiptText() }); };
-  const exportWash = (format: 'txt' | 'csv') => {
+  const exportWash = async (format: 'txt' | 'csv' | 'pdf') => {
     if (!details) return;
+    if (format === 'pdf') {
+      const paymentRows = payments.length
+        ? payments.map(payment => `
+          <tr>
+            <td>${escapeHtml(formatDate(payment.created_at))}</td>
+            <td>${escapeHtml(methodLabels[payment.payment_method])}</td>
+            <td>${escapeHtml(money(Number(payment.amount)))}</td>
+            <td>${payment.reversed_at ? '<span class="reversed">Reversed</span>' : 'Recorded'}${payment.reversed_at && payment.reversal_reason ? '<br><small>' + escapeHtml(payment.reversal_reason) + '</small>' : ''}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" class="empty">No payments recorded.</td></tr>';
+      const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  @page { size: A4; margin: 22mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #172033; font-size: 11px; line-height: 1.5; }
+  .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #1677e8; padding-bottom:16px; margin-bottom:20px; }
+  h1 { margin:0; font-size:24px; letter-spacing:.4px; }
+  .eyebrow { color:#667085; font-size:9px; font-weight:bold; letter-spacing:1.6px; margin-bottom:5px; }
+  .date { color:#667085; text-align:right; font-size:10px; }
+  .status { display:inline-block; margin-top:8px; padding:4px 9px; border-radius:20px; background:#edf4ff; color:#175cd3; font-weight:bold; font-size:9px; }
+  h2 { font-size:13px; margin:22px 0 9px; color:#172033; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .item { border:1px solid #e4e7ec; border-radius:8px; padding:10px; }
+  .label { color:#667085; font-size:9px; margin-bottom:3px; }
+  .value { font-size:12px; font-weight:bold; overflow-wrap:anywhere; }
+  .totals { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .total { background:#f7f9fc; border:1px solid #e4e7ec; border-radius:8px; padding:10px; }
+  .total strong { display:block; font-size:15px; margin-top:3px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  th { background:#f2f4f7; color:#475467; text-align:left; font-size:9px; }
+  th,td { padding:8px 7px; border-bottom:1px solid #eaecf0; vertical-align:top; }
+  td { font-size:10px; }
+  .reversed { color:#b42318; font-weight:bold; }
+  .empty { color:#667085; text-align:center; }
+  .notes { border:1px solid #e4e7ec; border-radius:8px; padding:10px; white-space:pre-wrap; }
+  footer { margin-top:28px; border-top:1px solid #eaecf0; padding-top:9px; color:#98a2b3; font-size:9px; text-align:center; }
+</style></head><body>
+  <div class="top"><div><div class="eyebrow">WASHING CENTRE MANAGER</div><h1>Wash report</h1><div class="status">${escapeHtml(statusLabels[details.wash.status])}</div></div><div class="date">Record date<br><strong>${escapeHtml(formatDate(details.wash.created_at))}</strong></div></div>
+  <h2>Customer & vehicle</h2>
+  <div class="grid">
+    <div class="item"><div class="label">Customer</div><div class="value">${escapeHtml(details.customer?.name ?? 'Walk-in')}</div></div>
+    <div class="item"><div class="label">Phone</div><div class="value">${escapeHtml(details.customer?.phone ?? '—')}</div></div>
+    <div class="item"><div class="label">Vehicle registration</div><div class="value">${escapeHtml(details.vehicle?.registration_number ?? '—')}</div></div>
+    <div class="item"><div class="label">Vehicle</div><div class="value">${escapeHtml(details.vehicle?.make_model || details.vehicle?.vehicle_type || label(details.wash.vehicle_category))}</div></div>
+  </div>
+  <h2>Wash details</h2>
+  <div class="grid">
+    <div class="item"><div class="label">Service</div><div class="value">${escapeHtml(details.wash.service_name)}</div></div>
+    <div class="item"><div class="label">Completed</div><div class="value">${escapeHtml(details.wash.completed_at ? formatDate(details.wash.completed_at) : '—')}</div></div>
+  </div>
+  <div class="totals">
+    <div class="total"><div class="label">Wash amount</div><strong>${escapeHtml(money(washPrice))}</strong></div>
+    <div class="total"><div class="label">Paid</div><strong>${escapeHtml(money(paidTotal))}</strong></div>
+    <div class="total"><div class="label">Balance</div><strong>${escapeHtml(money(outstanding))}</strong></div>
+  </div>
+  <h2>Payment history</h2>
+  <table><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>State</th></tr></thead><tbody>${paymentRows}</tbody></table>
+  ${details.wash.notes ? '<h2>Notes</h2><div class="notes">' + escapeHtml(details.wash.notes) + '</div>' : ''}
+  <footer>Generated by Washing Centre Manager · Wash ID: ${escapeHtml(details.wash.id)}</footer>
+</body></html>`;
+      try {
+        const file = await Print.printToFileAsync({ html, width: 595, height: 842 });
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: 'Share wash report PDF',
+          UTI: 'com.adobe.pdf',
+        });
+      } catch (error) {
+        Alert.alert('Could not export PDF', error instanceof Error ? error.message : 'Please try again.');
+      }
+      return;
+    }
     if (format === 'txt') {
-      const history = payments.length ? payments.map(p => [formatDate(p.created_at), methodLabels[p.payment_method], money(Number(p.amount)), p.reversed_at ? 'Reversed: ' + (p.reversal_reason || '') : 'Recorded'].join(' · ')).join('\n') : 'No payments recorded.';
-      void Share.share({ title: 'Wash details · TXT', message: receiptText() + '\n\nPAYMENT HISTORY\n' + history });
+      const history = payments.length ? payments.map(p => [formatDate(p.created_at), methodLabels[p.payment_method], money(Number(p.amount)), p.reversed_at ? 'Reversed: ' + (p.reversal_reason || '') : 'Recorded'].join(' · ')).join('\\n') : 'No payments recorded.';
+      void Share.share({ title: 'Wash details · TXT', message: receiptText() + '\\n\\nPAYMENT HISTORY\\n' + history });
       return;
     }
     const cell = (value: string | number | null | undefined) => '"' + String(value ?? '').replaceAll('"', '""') + '"';
@@ -307,7 +386,7 @@ export default function WashDetailsScreen() {
       ['Wash','Paid',paidTotal], ['Wash','Balance',outstanding], ['Wash','Notes',details.wash.notes],
       ...payments.map(p => ['Payment',formatDate(p.created_at) + ' · ' + methodLabels[p.payment_method] + (p.reversed_at ? ' · Reversed' : ''),Number(p.amount)] as (string | number | null)[]),
     ];
-    void Share.share({ title: 'Wash details · CSV', message: rows.map(row => row.map(cell).join(',')).join('\n') });
+    void Share.share({ title: 'Wash details · CSV', message: rows.map(row => row.map(cell).join(',')).join('\\n') });
   };
   const showExportOptions = () => setExportModalVisible(true);
   const openEditWash = () => {
@@ -604,7 +683,21 @@ export default function WashDetailsScreen() {
             <Text style={[styles.exportSubtitle, { color: colors.mutedText }]}>Choose a format to share this wash record.</Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => { setExportModalVisible(false); exportWash('csv'); }}
+              onPress={() => { setExportModalVisible(false); void exportWash('pdf'); }}
+              style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
+            >
+              <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
+                <SymbolView name="doc.richtext" size={20} tintColor={colors.primary} />
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={[styles.exportOptionTitle, { color: colors.text }]}>PDF document</Text>
+                <Text style={[styles.exportOptionDescription, { color: colors.mutedText }]}>Formatted report with payment history</Text>
+              </View>
+              <Text style={{ color: colors.mutedText, fontSize: 22 }}>›</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => { setExportModalVisible(false); void exportWash('csv'); }}
               style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
             >
               <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
@@ -618,7 +711,7 @@ export default function WashDetailsScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => { setExportModalVisible(false); exportWash('txt'); }}
+              onPress={() => { setExportModalVisible(false); void exportWash('txt'); }}
               style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
             >
               <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
