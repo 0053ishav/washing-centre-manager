@@ -204,7 +204,7 @@ export default function ExpensesScreen() {
         <View style={styles.dialogBackdrop}>
           <View style={[styles.dialogCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={[styles.dialogIcon, { backgroundColor: dialog?.destructive ? colors.danger + '18' : colors.primary + '18' }]}>
-              <Text style={{ color: dialog?.destructive ? colors.danger : colors.primary, fontSize: 22, fontWeight: '900' }}>
+              <Text style={{ color: dialog?.destructive ? colors.danger : colors.primary, fontSize: 24, fontWeight: '800' }}>
                 {dialog?.destructive ? '!' : 'i'}
               </Text>
             </View>
@@ -247,20 +247,20 @@ export default function ExpensesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 18, gap: 13, paddingBottom: 38 },
+  container: { padding: 16, gap: 13, paddingBottom: 38 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   back: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 21, fontWeight: '800' }, sub: { fontSize: 11, lineHeight: 16 },
+  title: { fontSize: 24, fontWeight: '800' }, sub: { fontSize: 11, lineHeight: 16 },
   addButton: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 11 }, addButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  totalCard: { borderWidth: 1, borderRadius: 15, padding: 15, gap: 5 }, totalValue: { fontSize: 28, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 10 }, section: { fontSize: 15, fontWeight: '800', marginTop: 2 },
+  totalCard: { borderWidth: 1, borderRadius: 12, padding: 15, gap: 5 }, totalValue: { fontSize: 28, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 }, section: { fontSize: 15, fontWeight: '800', marginTop: 2 },
   categoryRow: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, rowTitle: { fontSize: 12, fontWeight: '700' }, rowAmount: { fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  expenseRow: { borderWidth: 1, borderRadius: 13, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 10 }, note: { fontSize: 11, lineHeight: 15 }, actions: { flexDirection: 'row', gap: 12 },
-  emptyCard: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 9 }, emptyTitle: { fontSize: 14, fontWeight: '800' }, emptyAction: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 2 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }, modal: { maxHeight: '88%', borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, padding: 18, gap: 15 },
+  expenseRow: { borderWidth: 1, borderRadius: 11, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 10 }, note: { fontSize: 11, lineHeight: 15 }, actions: { flexDirection: 'row', gap: 12 },
+  emptyCard: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 9 }, emptyTitle: { fontSize: 14, fontWeight: '800' }, emptyAction: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 2 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }, modal: { maxHeight: '88%', borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, padding: 16, gap: 15 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, modalTitle: { fontSize: 18, fontWeight: '900' }, field: { gap: 7 }, label: { fontSize: 12, fontWeight: '800' },
-  dialogBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialogCard: { width: '100%', maxWidth: 360, borderWidth: 1, borderRadius: 20, padding: 20, alignItems: 'center', gap: 11 },
+  dialogBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', alignItems: 'center', justifyContent: 'center', padding: 16 },
+  dialogCard: { width: '100%', maxWidth: 360, borderWidth: 1, borderRadius: 20, padding: 16, alignItems: 'center', gap: 11 },
   dialogIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   dialogTitle: { fontSize: 17, fontWeight: '900', textAlign: 'center' },
   dialogMessage: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
