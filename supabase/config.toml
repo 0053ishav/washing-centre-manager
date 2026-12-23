@@ -1,0 +1,2 @@
+[functions.workspace-invitations]
+verify_jwt = false

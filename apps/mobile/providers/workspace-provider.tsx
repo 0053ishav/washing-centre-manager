@@ -175,14 +175,9 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
     [createWorkspaceMutation.mutateAsync],
   );
 
-  const setActiveWorkspaceId = useCallback(
-    (workspaceId: string) => {
-      if (membershipsQuery.data?.some((item) => item.workspace_id === workspaceId)) {
-        setActiveWorkspaceIdState(workspaceId);
-      }
-    },
-    [membershipsQuery.data],
-  );
+  const setActiveWorkspaceId = useCallback((workspaceId: string) => {
+    setActiveWorkspaceIdState(workspaceId);
+  }, []);
 
   const memberships = membershipsQuery.data ?? [];
   const activeMembership =

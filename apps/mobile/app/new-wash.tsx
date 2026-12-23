@@ -31,6 +31,10 @@ export default function NewWashScreen() {
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
 
+  useEffect(() => {
+    if (activeMembership?.role === 'viewer') router.replace('/(tabs)');
+  }, [activeMembership?.role, router]);
+
   const [category, setCategory] = useState('car');
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed' | 'cancelled'>('pending');

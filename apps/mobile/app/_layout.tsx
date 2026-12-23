@@ -7,6 +7,7 @@ import {
   Stack,
   ThemeProvider as RouterThemeProvider,
   type Href,
+  useLocalSearchParams,
   useRouter,
   useSegments,
 } from 'expo-router';
@@ -19,6 +20,7 @@ import 'react-native-reanimated';
 import { AppThemeProvider, useAppTheme } from '@/theme';
 import { SupabaseProvider } from '@/providers/supabase-provider';
 import { WorkspaceProvider, useWorkspace } from '@/providers/workspace-provider';
+import { PendingInvitationProvider, usePendingInvitation } from '@/providers/pending-invitation-provider';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -70,9 +72,11 @@ export default function RootLayout() {
       <AppThemeProvider>
         <QueryClientProvider client={queryClient}>
           <SupabaseProvider>
-            <WorkspaceProvider>
-              <RootLayoutNav />
-            </WorkspaceProvider>
+            <PendingInvitationProvider>
+              <WorkspaceProvider>
+                <RootLayoutNav />
+              </WorkspaceProvider>
+            </PendingInvitationProvider>
           </SupabaseProvider>
         </QueryClientProvider>
       </AppThemeProvider>
@@ -84,19 +88,36 @@ function RootLayoutNav() {
   const { colorScheme, colors, isReady } = useAppTheme();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { isLoading: workspaceLoading, memberships, error: workspaceError } = useWorkspace();
+  const { token: pendingInviteToken, isReady: pendingInviteReady, setToken: setPendingInviteToken } = usePendingInvitation();
+  const routeParams = useLocalSearchParams<{ token?: string }>();
   const segments = useSegments();
   const router = useRouter();
   const firstSegment = segments[0] as string | undefined;
 
   useEffect(() => {
+    if (firstSegment === 'invite' && typeof routeParams.token === 'string' && routeParams.token) {
+      void setPendingInviteToken(routeParams.token);
+    }
+  }, [firstSegment, routeParams.token, setPendingInviteToken]);
+
+  useEffect(() => {
     if (!isLoaded) return;
 
     if (!isSignedIn) {
-      if (firstSegment !== '(auth)') router.replace('/(auth)' as Href);
+      if (firstSegment !== '(auth)' && firstSegment !== 'invite') router.replace('/(auth)' as Href);
       return;
     }
 
-    if (workspaceLoading) return;
+    if (!pendingInviteReady || workspaceLoading) return;
+
+    if (pendingInviteToken) {
+      if (firstSegment !== 'invite') {
+        router.replace({ pathname: '/invite/[token]', params: { token: pendingInviteToken } } as Href);
+      }
+      return;
+    }
+
+    if (firstSegment === 'invite') return;
 
     if (workspaceError) {
       if (firstSegment !== 'workspace-error') router.replace('/workspace-error' as Href);
@@ -119,6 +140,10 @@ function RootLayoutNav() {
   }, [
     firstSegment,
     isLoaded,
+    pendingInviteReady,
+    pendingInviteToken,
+    routeParams.token,
+    setPendingInviteToken,
     isSignedIn,
     memberships.length,
     router,
@@ -126,7 +151,7 @@ function RootLayoutNav() {
     workspaceLoading,
   ]);
 
-  if (!isReady || !isLoaded || (isSignedIn && workspaceLoading)) {
+  if (!isReady || !isLoaded || !pendingInviteReady || (isSignedIn && workspaceLoading)) {
     return (
       <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -164,6 +189,8 @@ function RootLayoutNav() {
         <Stack.Screen name="services" options={{ title: "Manage services" }} />
         <Stack.Screen name="account" options={{ title: 'Account' }} />
         <Stack.Screen name="workspace-details" options={{ title: 'Workspace' }} />
+        <Stack.Screen name="team-members" options={{ title: 'Team Members' }} />
+        <Stack.Screen name="invite/[token]" options={{ title: 'Workspace invitation' }} />
         <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>

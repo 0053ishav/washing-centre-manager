@@ -51,6 +51,7 @@ export default function ExpensesScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const workspaceId = activeMembership?.workspace_id;
+  const canManage = activeMembership?.role !== 'viewer';
   const query = useFinancialData(supabase, workspaceId);
 
   const expenses = useMemo(
@@ -72,7 +73,7 @@ export default function ExpensesScreen() {
     setModalVisible(true);
   }
   useEffect(() => {
-    if (params.add === '1') {
+    if (params.add === '1' && canManage) {
       setEditing(null);
       setAmount('');
       setCategory('cleaning_supplies');
@@ -81,7 +82,7 @@ export default function ExpensesScreen() {
       setModalVisible(true);
       router.setParams({ add: undefined });
     }
-  }, [params.add, router]);
+  }, [canManage, params.add, router]);
 
   function openEdit(item: FinancialExpense) {
     setEditing(item);
@@ -149,7 +150,7 @@ export default function ExpensesScreen() {
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/financials')} style={[styles.back, { borderColor: colors.border, backgroundColor: colors.surface }]}><Text style={{ color: colors.text, fontSize: 26 }}>‹</Text></Pressable>
           <View style={{ flex: 1, gap: 2 }}><Text style={[styles.title, { color: colors.text }]}>Expenses</Text><Text style={[styles.sub, { color: colors.mutedText }]}>Track money spent by the washing centre</Text></View>
-          <Pressable accessibilityRole="button" onPress={openNew} style={[styles.addButton, { backgroundColor: colors.primary }]}><Text style={styles.addButtonText}>＋ Add</Text></Pressable>
+          {canManage ? <Pressable accessibilityRole="button" onPress={openNew} style={[styles.addButton, { backgroundColor: colors.primary }]}><Text style={styles.addButtonText}>＋ Add</Text></Pressable> : null}
         </View>
         <FinancialsDateFilter start={start} end={end} onChange={(s, e) => { setStart(s); setEnd(e); }} />
         {query.isPending ? <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} /> : null}
@@ -165,16 +166,16 @@ export default function ExpensesScreen() {
             {categoryTotals.map(item => <View key={item.value} style={styles.categoryRow}><Text style={[styles.rowTitle, { color: colors.text }]}>{item.label}</Text><Text style={[styles.rowAmount, { color: colors.text }]}>{money(item.total)}</Text></View>)}
           </View> : null}
           <Text style={[styles.section, { color: colors.text }]}>Expense history</Text>
-          {!expenses.length ? <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={[styles.emptyTitle, { color: colors.text }]}>No expenses recorded</Text><Text style={[styles.sub, { color: colors.mutedText }]}>Add electricity, water, supplies, wages and other business costs here.</Text><Pressable onPress={openNew} style={[styles.emptyAction, { backgroundColor: colors.primary }]}><Text style={styles.addButtonText}>＋ Add first expense</Text></Pressable></View> : null}
+          {!expenses.length ? <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={[styles.emptyTitle, { color: colors.text }]}>No expenses recorded</Text><Text style={[styles.sub, { color: colors.mutedText }]}>Add electricity, water, supplies, wages and other business costs here.</Text>{canManage ? <Pressable onPress={openNew} style={[styles.emptyAction, { backgroundColor: colors.primary }]}><Text style={styles.addButtonText}>＋ Add first expense</Text></Pressable> : null}</View> : null}
           {expenses.map(item => <View key={item.id} style={[styles.expenseRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Pressable onPress={() => openEdit(item)} style={{ flex: 1, gap: 4 }}>
+            <Pressable onPress={canManage ? () => openEdit(item) : undefined} style={{ flex: 1, gap: 4 }}>
               <Text style={[styles.rowTitle, { color: colors.text }]}>{categoryLabel(item.category)}</Text>
               <Text style={[styles.sub, { color: colors.mutedText }]}>{expenseDate(item.spent_at)}</Text>
               {item.description ? <Text style={[styles.note, { color: colors.mutedText }]}>{item.description}</Text> : null}
             </Pressable>
             <View style={{ alignItems: 'flex-end', gap: 7 }}>
               <Text style={[styles.rowAmount, { color: colors.text }]}>{money(Number(item.amount))}</Text>
-              <View style={styles.actions}><Pressable accessibilityRole="button" onPress={() => openEdit(item)}><Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>Edit</Text></Pressable><Pressable accessibilityRole="button" onPress={() => confirmDelete(item)}><Text style={{ color: colors.danger, fontSize: 11, fontWeight: '800' }}>Delete</Text></Pressable></View>
+              {canManage ? <View style={styles.actions}><Pressable accessibilityRole="button" onPress={() => openEdit(item)}><Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>Edit</Text></Pressable><Pressable accessibilityRole="button" onPress={() => confirmDelete(item)}><Text style={{ color: colors.danger, fontSize: 11, fontWeight: '800' }}>Delete</Text></Pressable></View> : null}
             </View>
           </View>)}
         </> : null}
