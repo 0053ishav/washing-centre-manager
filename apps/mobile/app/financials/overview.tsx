@@ -90,7 +90,8 @@ export default function FinancialOverviewScreen() {
   const maxBusy = Math.max(...metrics.busiestDays.map(day => day.count), 1);
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]} />}>
+      <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/financials')} style={[styles.back, { borderColor: colors.border, backgroundColor: colors.surface }]}>
             <Text style={{ color: colors.text, fontSize: 26 }}>‹</Text>
