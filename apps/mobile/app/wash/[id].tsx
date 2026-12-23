@@ -283,7 +283,7 @@ export default function WashDetailsScreen() {
                 'Paid: ' + money(paidTotal),
                 'Balance: ' + money(outstanding),
                 'Status: ' + statusLabels[details.wash.status],
-              ].join('\\n');
+              ].join('\n');
               void Share.share({ message: receipt });
             }} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
               <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Share receipt</Text>
