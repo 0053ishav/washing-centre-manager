@@ -781,7 +781,7 @@ export default function WashDetailsScreen() {
               {details.wash.notes ? (
                 <View style={{ gap: 5, paddingTop: 5 }}>
                   <Text style={[styles.fieldLabel, { color: colors.mutedText }]}>Notes</Text>
-                  <Text style={{ color: colors.text, fontSize: 13, lineHeight: 19 }}>{details.wash.notes}</Text>
+                  <Text style={{ color: colors.text, fontSize: 11, lineHeight: 17 }}>{details.wash.notes}</Text>
                 </View>
               ) : null}
             </View>
@@ -913,32 +913,32 @@ function InfoLine({ label: title, value, colors }: { label: string; value: strin
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 18, gap: 14, paddingBottom: 40 },
+  container: { flexGrow: 1, padding: 16, gap: 14, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  headerTitle: { fontSize: 21, fontWeight: '800' },
+  headerTitle: { fontSize: 24, fontWeight: '800' },
   headerSubtitle: { fontSize: 11, marginTop: 3 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   iconButton: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  exportButton: { minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  exportButton: { minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   exportOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 22 },
-  exportModal: { width: '100%', maxWidth: 380, borderWidth: 1, borderRadius: 20, padding: 18, gap: 12 },
+  exportModal: { width: '100%', maxWidth: 380, borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
   exportModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  exportModalIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  exportModalIcon: { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   exportClose: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   exportTitle: { fontSize: 19, fontWeight: '900' },
-  exportSubtitle: { fontSize: 13, lineHeight: 19, marginTop: -7 },
-  exportOption: { minHeight: 68, borderWidth: 1, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  exportSubtitle: { fontSize: 11, lineHeight: 17, marginTop: -7 },
+  exportOption: { minHeight: 68, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   exportOptionIcon: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   exportOptionTitle: { fontSize: 14, fontWeight: '800' },
   exportOptionDescription: { fontSize: 11 },
   exportCancel: { minHeight: 44, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   loading: { paddingVertical: 45 },
-  messageCard: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
+  messageCard: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 10 },
   statusCard: { borderWidth: 1, borderRadius: 16, padding: 15, gap: 15 },
   statusTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  vehicleIcon: { width: 48, height: 48, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  vehicleIcon: { width: 48, height: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   vehicleEmoji: { fontSize: 25 },
   serviceName: { fontSize: 17, fontWeight: '800' },
   statusPill: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
   methodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   methodButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  sectionCard: { borderWidth: 1, borderRadius: 15, padding: 15, gap: 12 },
+  sectionCard: { borderWidth: 1, borderRadius: 12, padding: 15, gap: 12 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   infoLine: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   infoValue: { flex: 1, textAlign: 'right', fontSize: 13, fontWeight: '700' },
