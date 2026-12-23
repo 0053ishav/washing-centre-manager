@@ -15,6 +15,7 @@ export default function WashesScreen() {
   const [washToComplete, setWashToComplete] = useState<Wash | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('all');
   const categoryIconsQuery = useQuery({
     queryKey: ['workspace-vehicle-category-icons', workspaceId],
     enabled: Boolean(workspaceId),
@@ -32,7 +33,9 @@ export default function WashesScreen() {
   const filteredWashes = (query.data ?? []).filter(w => {
     const matchesStatus = statusFilter === 'all' || w.status === statusFilter;
     const q = search.trim().toLowerCase();
-    return matchesStatus && (!q || w.service_name.toLowerCase().includes(q) || (w.vehicle_category ?? '').toLowerCase().includes(q) || w.status.toLowerCase().includes(q));
+    const age = Date.now() - new Date(w.created_at).getTime();
+    const matchesDate = dateFilter === 'all' || (dateFilter === '7d' && age <= 7 * 86400000) || (dateFilter === '30d' && age <= 30 * 86400000);
+    return matchesStatus && matchesDate && (!q || w.service_name.toLowerCase().includes(q) || (w.vehicle_category ?? '').toLowerCase().includes(q) || w.status.toLowerCase().includes(q));
   });
   const completeMutation = useMutation({
     mutationFn: async ({ washId, paid, method }: { washId: string; paid: boolean; method: CompletionPaymentMethod }) => {
@@ -74,6 +77,10 @@ export default function WashesScreen() {
     <View style={styles.filters}>{[{value:'all',label:'All'},{value:'pending',label:'Pending'},{value:'in_progress',label:'In progress'},{value:'completed',label:'Completed'},{value:'cancelled',label:'Cancelled'}].map(f=>
       <Pressable key={f.value} onPress={()=>setStatusFilter(f.value)} style={[styles.filter,{backgroundColor:statusFilter===f.value?colors.primary:colors.surface,borderColor:colors.border}]}>
         <Text style={{color:statusFilter===f.value?colors.onPrimary:colors.text,fontSize:11,fontWeight:'700'}}>{f.label}</Text>
+      </Pressable>)}</View>
+    <View style={styles.filters}>{[{value:'all',label:'All time'},{value:'7d',label:'7 days'},{value:'30d',label:'30 days'}].map(f=>
+      <Pressable key={f.value} onPress={()=>setDateFilter(f.value)} style={[styles.filter,{backgroundColor:dateFilter===f.value?colors.primary:colors.surface,borderColor:colors.border}]}>
+        <Text style={{color:dateFilter===f.value?colors.onPrimary:colors.text,fontSize:11,fontWeight:'700'}}>{f.label}</Text>
       </Pressable>)}</View>
     {query.isPending ? <ActivityIndicator color={colors.primary} /> : null}
     {query.error ? <Text style={{ color: colors.danger }}>Couldn't load washes. Please try again.</Text> : null}
