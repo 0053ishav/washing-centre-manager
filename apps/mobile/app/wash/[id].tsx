@@ -725,7 +725,7 @@ export default function WashDetailsScreen() {
                 {editServicesQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
                 {(editServicesQuery.data ?? []).filter(service => service.vehicle_categories?.includes(editCategory)).map(service => <Pressable key={service.id}
                   onPress={() => { setEditServiceName(service.name); setEditPrice(String(service.price)); setEditError(null); }}
-                  style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: editServiceName === service.name ? colors.primary : colors.border }]}>
+                  style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: editServiceName === service.name && Number(editPrice) === Number(service.price) ? colors.primary : colors.border }]}>
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ color: colors.text, fontWeight: '800' }}>{service.name}</Text>
                     {service.description ? <Text style={{ color: colors.mutedText, fontSize: 11 }}>{service.description}</Text> : null}
