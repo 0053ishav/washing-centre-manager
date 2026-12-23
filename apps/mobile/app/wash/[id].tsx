@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSupabase } from '@/providers/supabase-provider';
@@ -111,6 +112,8 @@ export default function WashDetailsScreen() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [paymentNote, setPaymentNote] = useState('');
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [reversingPaymentId, setReversingPaymentId] = useState<string | null>(null);
+  const [reversalReason, setReversalReason] = useState('');
 
   const query = useQuery({
     queryKey: ['wash-detail', workspaceId, id],
@@ -222,6 +225,23 @@ export default function WashDetailsScreen() {
     onError: (error) => setPaymentError(error instanceof Error ? error.message : 'Could not record payment. Please try again.'),
   });
 
+  const reversalMutation = useMutation({
+    mutationFn: async () => {
+      if (!reversingPaymentId || !reversalReason.trim()) throw new Error('Enter a reason for this reversal.');
+      const { error } = await supabase.rpc('reverse_payment', {
+        p_payment_id: reversingPaymentId,
+        p_reason: reversalReason.trim(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      setReversingPaymentId(null);
+      setReversalReason('');
+      await invalidateWashData();
+    },
+    onError: error => Alert.alert('Could not reverse payment', error instanceof Error ? error.message : 'Please try again.'),
+  });
+
   const details = query.data;
   const payments = details?.payments ?? [];
   const paidTotal = payments.reduce((sum, payment) => sum + (payment.reversed_at ? 0 : Number(payment.amount)), 0);
@@ -252,6 +272,22 @@ export default function WashDetailsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.text }]}>Wash details</Text>
             {details ? <Text style={[styles.headerSubtitle, { color: colors.mutedText }]}>{formatDate(details.wash.created_at)}</Text> : null}
+            {details ? <Pressable onPress={() => {
+              const receipt = [
+                'WASH RECEIPT',
+                details.customer?.name ? 'Customer: ' + details.customer.name : 'Customer: Walk-in',
+                'Service: ' + details.wash.service_name,
+                'Vehicle: ' + (details.vehicle?.registration_number || label(details.wash.vehicle_category)),
+                'Date: ' + formatDate(details.wash.created_at),
+                'Amount: ' + money(washPrice),
+                'Paid: ' + money(paidTotal),
+                'Balance: ' + money(outstanding),
+                'Status: ' + statusLabels[details.wash.status],
+              ].join('\\n');
+              void Share.share({ message: receipt });
+            }} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Share receipt</Text>
+            </Pressable> : null}
           </View>
         </View>
 
@@ -433,6 +469,17 @@ export default function WashDetailsScreen() {
                     <Text style={[styles.muted, { color: colors.mutedText }]}>{formatDate(payment.created_at)}</Text>
                     {payment.reference_note ? <Text style={[styles.muted, { color: colors.mutedText }]}>{payment.reference_note}</Text> : null}
                     {payment.reversed_at ? <Text style={{ color: colors.danger, fontSize: 11 }}>Reversed · {payment.reversal_reason || 'No reason supplied'}</Text> : null}
+                    {canManage && !payment.reversed_at ? <Pressable onPress={() => { setReversingPaymentId(reversingPaymentId === payment.id ? null : payment.id); setReversalReason(''); }}>
+                      <Text style={{ color: colors.danger, fontSize: 11, fontWeight: '800' }}>{reversingPaymentId === payment.id ? 'Close reversal' : 'Reverse payment'}</Text>
+                    </Pressable> : null}
+                    {reversingPaymentId === payment.id ? <View style={{ gap: 6 }}>
+                      <TextInput value={reversalReason} onChangeText={setReversalReason} placeholder="Reason for correction (required)"
+                        placeholderTextColor={colors.mutedText} style={[styles.input,{color:colors.text,borderColor:colors.border,backgroundColor:colors.background}]} />
+                      <Pressable disabled={reversalMutation.isPending || !reversalReason.trim()} onPress={() => reversalMutation.mutate()}
+                        style={[styles.secondaryButton,{borderColor:colors.danger,opacity:reversalMutation.isPending?0.5:1}]}>
+                        <Text style={{color:colors.danger,fontWeight:'800'}}>Confirm reversal</Text>
+                      </Pressable>
+                    </View> : null}
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <Text style={[styles.paymentAmount, { color: payment.reversed_at ? colors.mutedText : colors.text }]}>{money(Number(payment.amount))}</Text>
