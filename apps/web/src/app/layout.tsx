@@ -9,6 +9,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://wash.ishav.space"),
+  alternates: { canonical: "/" },
   title: {
     default: "Washing Centre Manager | Run Your Washing Centre Better",
     template: "%s | Washing Centre Manager",
@@ -24,6 +26,7 @@ export const metadata: Metadata = {
     "washing centre software",
   ],
   openGraph: {
+    url: "/",
     type: "website",
     siteName: "Washing Centre Manager",
     title: "Washing Centre Manager | Run Your Washing Centre Better",
@@ -38,7 +41,36 @@ export const metadata: Metadata = {
       },
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Washing Centre Manager | Run Your Washing Centre Better",
+    description:
+      "Keep wash jobs, customers, vehicles, and collections organised in one simple workspace.",
+    images: ["/opengraph-image.png"],
+  },
   robots: { index: true, follow: true },
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://wash.ishav.space/#organization",
+      name: "Washing Centre Manager",
+      url: "https://wash.ishav.space/",
+      description:
+        "Washing Centre Manager helps washing centres organise wash jobs, customers, vehicles, payments, and team workflows.",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://wash.ishav.space/#website",
+      url: "https://wash.ishav.space/",
+      name: "Washing Centre Manager",
+      publisher: { "@id": "https://wash.ishav.space/#organization" },
+      inLanguage: "en",
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -46,7 +78,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>{children}</body>
+      <body>\n        <script\n          type="application/ld+json"\n          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}\n        />\n        {children}\n      </body>
     </html>
   );
 }
