@@ -126,8 +126,6 @@ export default function WashDetailsScreen() {
   const [exportModalVisible, setExportModalVisible] = useState(false);
   const [editServiceName, setEditServiceName] = useState('');
   const [editPrice, setEditPrice] = useState('');
-  const [editServiceName, setEditServiceName] = useState('');
-  const [editPrice, setEditPrice] = useState('');
   const [editNotes, setEditNotes] = useState('');
   const [editCategory, setEditCategory] = useState('car');
   const [editCustomerId, setEditCustomerId] = useState<string | null>(null);

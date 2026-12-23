@@ -27,6 +27,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-sharing",
       "@clerk/expo",
       ["@clerk/expo-native-components", { "theme": "./theme/theme.config.json" }],
       [
