@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -229,7 +230,7 @@ export default function CustomersScreen() {
 
         {!query.isPending && !query.error && !customers.length ? (
           <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.emptyIcon, { backgroundColor: colors.background }]}><Text style={{ fontSize: 25 }}>♙</Text></View>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.background }]}><SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={25} tintColor={colors.primary} /></View>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>{search.trim() ? 'No matching customers' : 'No customers yet'}</Text>
             <Text style={[styles.subtitle, { color: colors.mutedText }]}>
               {search.trim() ? 'Try another name or phone number.' : 'Save a customer’s name and phone number so you can find their details on a future visit.'}
