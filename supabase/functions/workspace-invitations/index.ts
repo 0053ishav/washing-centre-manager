@@ -76,7 +76,7 @@ Deno.serve(async (request: Request) => {
     if (!token || token.length < 32 || token.length > 256) {
       return respond({ error: 'Invalid invitation link.' }, 400);
     }
-    const webBase = (Deno.env.get('INVITATION_WEB_URL_BASE') ?? 'https://wash.ishav.space/invite').replace(/\\/+$/, '');
+    const webBase = (Deno.env.get('INVITATION_WEB_URL_BASE') ?? 'https://wash.ishav.space/invite').replace(/\/+$/, '');
     const invitationUrl = webBase + '/' + encodeURIComponent(token);
     return new Response(null, {
       status: 302,
@@ -229,8 +229,8 @@ Deno.serve(async (request: Request) => {
       return respond({ error: 'The invitation was created but no invitation token was returned.' }, 500);
     }
 
-    const baseUrl = (Deno.env.get('INVITATION_URL_BASE') ?? 'https://wash.ishav.space/invite').replace(/\\/+$/, '');
-    const invitationUrl = baseUrl + '/' + encodeURIComponent(invitationResult.token);
+    const webBase = (Deno.env.get('INVITATION_WEB_URL_BASE') ?? 'https://wash.ishav.space/invite').replace(/\/+$/, '');
+    const invitationUrl = webBase + '/' + encodeURIComponent(invitationResult.token);
 
     if (body.channel === 'email') {
       try {
