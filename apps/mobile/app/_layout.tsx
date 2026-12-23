@@ -1,6 +1,6 @@
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   DarkTheme,
   DefaultTheme,
@@ -90,7 +90,6 @@ function RootLayoutNav() {
   const { colorScheme, colors, isReady } = useAppTheme();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { isLoading: workspaceLoading, memberships, error: workspaceError, refresh: refreshMemberships } = useWorkspace();
-  const queryClient = useQueryClient();
   const { token: pendingInviteToken, isReady: pendingInviteReady, setToken: setPendingInviteToken } = usePendingInvitation();
   const routeParams = useLocalSearchParams<{ token?: string }>();
   const segments = useSegments();
