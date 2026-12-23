@@ -104,7 +104,9 @@ function RootLayoutNav() {
       void (async () => {
         await refreshMemberships();
         await queryClient.invalidateQueries({
-          predicate: (query) => query.queryKey[0] !== 'workspace-memberships',
+          predicate: (query) =>
+            query.queryKey[0] !== 'workspace-memberships' && query.isActive(),
+          refetchType: 'active',
         });
       })();
     });
