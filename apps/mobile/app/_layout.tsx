@@ -169,7 +169,18 @@ function RootLayoutNav() {
     workspaceLoading,
   ]);
 
-  if (!isReady || !isLoaded || !pendingInviteReady || (isSignedIn && workspaceLoading)) {
+  // Keep the auth route from mounting for a signed-in user while Expo Router
+  // applies the redirect to the authenticated area.
+  const isRedirectingSignedInUser =
+    isSignedIn && (firstSegment === '(auth)' || firstSegment === undefined);
+
+  if (
+    !isReady ||
+    !isLoaded ||
+    !pendingInviteReady ||
+    (isSignedIn && workspaceLoading) ||
+    isRedirectingSignedInUser
+  ) {
     return (
       <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
