@@ -126,9 +126,54 @@ export default function WashDetailsScreen() {
   const [exportModalVisible, setExportModalVisible] = useState(false);
   const [editServiceName, setEditServiceName] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editServiceName, setEditServiceName] = useState('');
+  const [editPrice, setEditPrice] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editCategory, setEditCategory] = useState('car');
+  const [editCustomerId, setEditCustomerId] = useState<string | null>(null);
+  const [editVehicleId, setEditVehicleId] = useState<string | null>(null);
+  const [editRegistration, setEditRegistration] = useState('');
+  const [editStatus, setEditStatus] = useState<WashStatus>('pending');
+  const [editPaymentReceived, setEditPaymentReceived] = useState(false);
+  const [editPaymentMethod, setEditPaymentMethod] = useState<PaymentMethod>('cash');
+  const [editVehicleDetailsExpanded, setEditVehicleDetailsExpanded] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
 
+  const editServicesQuery = useQuery({
+    queryKey: ['wash-services', workspaceId],
+    enabled: Boolean(workspaceId && editingWash),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('wash_services')
+        .select('id, name, vehicle_categories, car_sizes, car_colors, description, price, icon_key')
+        .eq('workspace_id', workspaceId!).is('archived_at', null).order('name');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const editCustomersQuery = useQuery({
+    queryKey: ['customers', workspaceId],
+    enabled: Boolean(workspaceId && editingWash),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('customers')
+        .select('id, name, phone').eq('workspace_id', workspaceId!)
+        .is('archived_at', null).order('name').limit(300);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const editVehiclesQuery = useQuery({
+    queryKey: ['vehicles', workspaceId],
+    enabled: Boolean(workspaceId && editingWash),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('vehicles')
+        .select('id, registration_number, vehicle_category, make_model, customer_id')
+        .eq('workspace_id', workspaceId!).is('archived_at', null)
+        .order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const query = useQuery({
     queryKey: ['wash-detail', workspaceId, id],
     enabled: Boolean(workspaceId && id),
@@ -269,16 +314,52 @@ export default function WashDetailsScreen() {
       if (!workspaceId || !id || !details) throw new Error('Wash record is unavailable.');
       const serviceName = editServiceName.trim();
       const price = Number(editPrice);
-      if (!serviceName) throw new Error('Service name cannot be empty.');
+      if (!serviceName) throw new Error('Select or enter a service name.');
       if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid wash amount.');
       if (price + 0.001 < paidTotal) throw new Error('Wash amount cannot be lower than payments already recorded.');
+
+      let nextVehicleId = editVehicleId;
+      if (!nextVehicleId && editRegistration.trim()) {
+        const { data: createdVehicle, error: vehicleError } = await supabase.from('vehicles').insert({
+          workspace_id: workspaceId,
+          registration_number: editRegistration.trim().toUpperCase(),
+          vehicle_category: editCategory,
+          customer_id: editCustomerId,
+        }).select('id').single();
+        if (vehicleError) throw vehicleError;
+        nextVehicleId = createdVehicle.id;
+      }
+
       const { error } = await supabase.from('wash_records').update({
-        service_name: serviceName, price, notes: editNotes.trim() || null,
+        service_name: serviceName,
+        price,
+        notes: editNotes.trim() || null,
+        vehicle_category: editCategory,
+        customer_id: editCustomerId,
+        vehicle_id: nextVehicleId,
+        status: editStatus,
+        completed_at: editStatus === 'completed' ? (details.wash.completed_at ?? new Date().toISOString()) : null,
       }).eq('id', id).eq('workspace_id', workspaceId);
       if (error) throw error;
+
+      if (editPaymentReceived && editStatus !== 'cancelled' && payments.every(payment => payment.reversed_at)) {
+        if (price > 0) {
+          const { error: paymentError } = await supabase.from('payments').insert({
+            workspace_id: workspaceId, wash_record_id: id, amount: price, payment_method: editPaymentMethod,
+          });
+          if (paymentError) throw paymentError;
+        }
+      }
     },
-    onSuccess: async () => { setEditingWash(false); await invalidateWashData(); },
-    onError: error => Alert.alert('Could not update wash', error instanceof Error ? error.message : 'Please try again.'),
+    onSuccess: async () => {
+      setEditingWash(false);
+      setEditError(null);
+      await Promise.all([
+        invalidateWashData(),
+        queryClient.invalidateQueries({ queryKey: ['vehicles', workspaceId] }),
+      ]);
+    },
+    onError: error => setEditError(error instanceof Error ? error.message : 'Could not update wash.'),
   });
 
 
@@ -394,6 +475,14 @@ export default function WashDetailsScreen() {
     setEditServiceName(details.wash.service_name);
     setEditPrice(String(details.wash.price));
     setEditNotes(details.wash.notes ?? '');
+    setEditCategory(details.wash.vehicle_category ?? 'car');
+    setEditCustomerId(details.wash.customer_id ?? details.vehicle?.customer_id ?? null);
+    setEditVehicleId(details.wash.vehicle_id);
+    setEditRegistration('');
+    setEditStatus(details.wash.status);
+    setEditPaymentReceived(false);
+    setEditVehicleDetailsExpanded(false);
+    setEditError(null);
     setEditingWash(true);
   };
 
@@ -592,20 +681,99 @@ export default function WashDetailsScreen() {
                   <Text style={{ color: colors.primary, fontSize: 17, fontWeight: '800' }}>{editingWash ? '×' : '✎'}</Text>
                 </Pressable> : null}
               </View>
-              {editingWash ? <View style={[styles.paymentForm, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              {editingWash ? <View style={[styles.editWashForm, { borderColor: colors.border, backgroundColor: colors.background }]}>
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Customer (optional)</Text>
+                <View style={styles.editChoiceRow}>
+                  <Pressable onPress={() => { setEditCustomerId(null); setEditVehicleId(null); }} style={[styles.editChoice, { backgroundColor: editCustomerId === null ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editCustomerId === null ? colors.onPrimary : colors.text, fontWeight: '700' }}>Walk-in</Text>
+                  </Pressable>
+                  {(editCustomersQuery.data ?? []).map(customer => <Pressable key={customer.id} onPress={() => setEditCustomerId(customer.id)}
+                    style={[styles.editChoice, { backgroundColor: editCustomerId === customer.id ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editCustomerId === customer.id ? colors.onPrimary : colors.text, fontWeight: '700' }}>{customer.name}</Text>
+                    {customer.phone ? <Text style={{ color: editCustomerId === customer.id ? colors.onPrimary : colors.mutedText, fontSize: 10 }}>{customer.phone}</Text> : null}
+                  </Pressable>)}
+                </View>
+
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Saved vehicle (optional)</Text>
+                <View style={styles.editChoiceRow}>
+                  <Pressable onPress={() => { setEditVehicleId(null); setEditRegistration(''); }} style={[styles.editChoice, { backgroundColor: editVehicleId === null ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editVehicleId === null ? colors.onPrimary : colors.text, fontWeight: '700' }}>New / walk-in vehicle</Text>
+                  </Pressable>
+                  {(editVehiclesQuery.data ?? []).filter(vehicle => !vehicle.vehicle_category || vehicle.vehicle_category === editCategory).map(vehicle => <Pressable key={vehicle.id}
+                    onPress={() => { setEditVehicleId(vehicle.id); setEditRegistration(''); if (vehicle.vehicle_category) setEditCategory(vehicle.vehicle_category); if (vehicle.customer_id) setEditCustomerId(vehicle.customer_id); }}
+                    style={[styles.editChoice, { backgroundColor: editVehicleId === vehicle.id ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editVehicleId === vehicle.id ? colors.onPrimary : colors.text, fontWeight: '700' }}>{vehicle.registration_number || vehicle.make_model || 'Saved vehicle'}</Text>
+                    {vehicle.make_model && vehicle.registration_number ? <Text style={{ color: editVehicleId === vehicle.id ? colors.onPrimary : colors.mutedText, fontSize: 10 }}>{vehicle.make_model}</Text> : null}
+                  </Pressable>)}
+                </View>
+
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>1. Vehicle category</Text>
+                <View style={styles.editChoiceRow}>
+                  {[...new Set(['car', 'bike', 'other', ...(editServicesQuery.data ?? []).flatMap(service => service.vehicle_categories ?? [])])].map(category => <Pressable key={category} onPress={() => { setEditCategory(category); setEditServiceName(''); }}
+                    style={[styles.editChoice, { backgroundColor: editCategory === category ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editCategory === category ? colors.onPrimary : colors.text, fontWeight: '700' }}>{label(category)}</Text>
+                  </Pressable>)}
+                </View>
+
+                <Pressable onPress={() => setEditVehicleDetailsExpanded(value => !value)} style={[styles.editDetailsToggle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <Text style={[styles.fieldLabel, { color: colors.text, flex: 1 }]}>Vehicle details (optional)</Text>
+                  <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 18 }}>{editVehicleDetailsExpanded ? '−' : '+'}</Text>
+                </Pressable>
+                {editVehicleDetailsExpanded ? <TextInput value={editRegistration} onChangeText={value => { setEditRegistration(value); if (value.trim()) setEditVehicleId(null); }}
+                  autoCapitalize="characters" placeholder="Registration number (e.g. HR06AB1234)" placeholderTextColor={colors.mutedText}
+                  style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} /> : null}
+
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>2. Select service</Text>
+                {editServicesQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
+                {(editServicesQuery.data ?? []).filter(service => service.vehicle_categories?.includes(editCategory)).map(service => <Pressable key={service.id}
+                  onPress={() => { setEditServiceName(service.name); setEditPrice(String(service.price)); setEditError(null); }}
+                  style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: editServiceName === service.name ? colors.primary : colors.border }]}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={{ color: colors.text, fontWeight: '800' }}>{service.name}</Text>
+                    {service.description ? <Text style={{ color: colors.mutedText, fontSize: 11 }}>{service.description}</Text> : null}
+                  </View>
+                  <Text style={{ color: colors.text, fontWeight: '800' }}>{money(Number(service.price))}</Text>
+                </Pressable>)}
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>Service name</Text>
                 <TextInput value={editServiceName} onChangeText={setEditServiceName} placeholder="Service name" placeholderTextColor={colors.mutedText}
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>Wash amount (₹)</Text>
                 <TextInput value={editPrice} onChangeText={setEditPrice} keyboardType="decimal-pad" placeholder="Amount" placeholderTextColor={colors.mutedText}
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
-                <Text style={[styles.fieldLabel, { color: colors.text }]}>Notes</Text>
-                <TextInput value={editNotes} onChangeText={setEditNotes} multiline textAlignVertical="top" placeholder="Optional notes" placeholderTextColor={colors.mutedText}
+
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>3. Wash status</Text>
+                <View style={styles.editChoiceRow}>
+                  {([{ value: 'pending', label: 'Pending' }, { value: 'in_progress', label: 'In progress' }, { value: 'completed', label: 'Completed' }, { value: 'cancelled', label: 'Cancelled' }] as const).map(option => <Pressable key={option.value} onPress={() => setEditStatus(option.value)}
+                    style={[styles.editChoice, { backgroundColor: editStatus === option.value ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editStatus === option.value ? colors.onPrimary : colors.text, fontWeight: '700' }}>{option.label}</Text>
+                  </Pressable>)}
+                </View>
+
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>4. Payment</Text>
+                {payments.some(payment => !payment.reversed_at) ? <Text style={[styles.muted, { color: colors.mutedText }]}>Existing payment history is preserved. Use the payment section to add or reverse payments; editing this wash will not change existing payment records.</Text> : editStatus !== 'cancelled' ? <View style={styles.editChoiceRow}>
+                  {[{ value: false, label: 'Not paid' }, { value: true, label: 'Paid now' }].map(option => <Pressable key={option.label} onPress={() => setEditPaymentReceived(option.value)}
+                    style={[styles.editChoice, { backgroundColor: editPaymentReceived === option.value ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editPaymentReceived === option.value ? colors.onPrimary : colors.text, fontWeight: '700' }}>{option.label}</Text>
+                  </Pressable>)}
+                </View> : <Text style={[styles.muted, { color: colors.mutedText }]}>Cancelled washes cannot have a payment recorded.</Text>}
+                {editPaymentReceived && !payments.some(payment => !payment.reversed_at) && editStatus !== 'cancelled' ? <View style={styles.editChoiceRow}>
+                  {(['cash', 'upi', 'card', 'other'] as const).map(method => <Pressable key={method} onPress={() => setEditPaymentMethod(method)}
+                    style={[styles.editChoice, { backgroundColor: editPaymentMethod === method ? colors.primary : colors.surface, borderColor: colors.border }]}>
+                    <Text style={{ color: editPaymentMethod === method ? colors.onPrimary : colors.text, fontWeight: '700' }}>{methodLabels[method]}</Text>
+                  </Pressable>)}
+                </View> : null}
+
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Notes (optional)</Text>
+                <TextInput value={editNotes} onChangeText={setEditNotes} multiline textAlignVertical="top" placeholder="Any extra details" placeholderTextColor={colors.mutedText}
                   style={[styles.input, { minHeight: 84, paddingTop: 11, color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
-                <Text style={[styles.muted, { color: colors.mutedText }]}>Wash amount cannot be reduced below payments already recorded.</Text>
+                <Text style={[styles.muted, { color: colors.mutedText }]}>Wash amount cannot be reduced below payments already recorded. Existing payment records are never modified here.</Text>
+                {editError ? <Text style={{ color: colors.danger, fontSize: 12 }}>{editError}</Text> : null}
                 <Pressable disabled={editWashMutation.isPending} onPress={() => editWashMutation.mutate()}
                   style={[styles.primaryButton, { backgroundColor: colors.primary, opacity: editWashMutation.isPending ? 0.6 : 1 }]}>
                   {editWashMutation.isPending ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Save changes</Text>}
+                </Pressable>
+                <Pressable onPress={() => { setEditingWash(false); setEditError(null); }} style={[styles.secondaryButton, { borderColor: colors.border }]}>
+                  <Text style={{ color: colors.text, fontWeight: '800' }}>Cancel</Text>
                 </Pressable>
               </View> : null}
               <InfoLine label="Recorded" value={formatDate(details.wash.created_at)} colors={colors} />
@@ -796,6 +964,11 @@ const styles = StyleSheet.create({
   paidBadge: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 7 },
   progressTrack: { height: 7, borderRadius: 8, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 8 },
+  editWashForm: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
+  editChoiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  editChoice: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+  editDetailsToggle: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center' },
+  editServiceOption: { minHeight: 54, borderWidth: 1, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   paymentForm: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
   fieldLabel: { fontSize: 12, fontWeight: '800' },
   input: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
