@@ -33,7 +33,7 @@ export function AppAlert({ alert, onDismiss }: AppAlertProps) {
       : variant === 'warning'
         ? colors.warning
         : colors.primary;
-  const buttons = alert.buttons?.length ? alert.buttons : [{ text: 'Done' }];
+  const buttons: AppAlertButton[] = alert.buttons?.length ? alert.buttons : [{ text: 'Done' }];
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onDismiss}>
@@ -49,7 +49,7 @@ export function AppAlert({ alert, onDismiss }: AppAlertProps) {
             <Text style={[styles.message, { color: colors.mutedText }]}>{alert.message}</Text>
           ) : null}
           <View style={styles.actions}>
-            {buttons.map((button, index) => {
+            {buttons.map((button) => {
               const destructive = button.style === 'destructive';
               const cancel = button.style === 'cancel';
               return (
