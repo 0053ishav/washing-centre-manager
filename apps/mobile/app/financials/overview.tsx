@@ -221,15 +221,15 @@ function Breakdown({ items, colors }: { items: CountItem[]; colors: ReturnType<t
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 18, gap: 14, paddingBottom: 35 },
+  container: { padding: 16, gap: 14, paddingBottom: 35 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 21, fontWeight: '800' },
+  title: { fontSize: 24, fontWeight: '800' },
   sub: { fontSize: 11 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  metric: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 13, padding: 11, gap: 7 },
+  metric: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 11, padding: 11, gap: 7 },
   value: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  card: { borderWidth: 1, borderRadius: 15, padding: 14, gap: 12 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 12 },
   cardHeading: { gap: 3 },
   heading: { fontSize: 15, fontWeight: '800' },
   subheading: { fontSize: 12, fontWeight: '700', marginTop: 2 },

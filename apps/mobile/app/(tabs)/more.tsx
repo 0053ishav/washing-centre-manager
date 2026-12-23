@@ -159,10 +159,10 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 10, paddingBottom: 34 },
-  title: { fontSize: 26, fontWeight: '900' },
-  subtitle: { fontSize: 13, lineHeight: 19, marginBottom: 8 },
-  profileCard: { minHeight: 88, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 34 },
+  title: { fontSize: 24, fontWeight: '800' },
+  subtitle: { fontSize: 11, lineHeight: 17, marginBottom: 4 },
+  profileCard: { minHeight: 88, borderWidth: 1, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 21, fontWeight: '900' },
   avatarImage: { width: '100%', height: '100%', borderRadius: 24 },
@@ -170,11 +170,11 @@ const styles = StyleSheet.create({
   profileName: { fontSize: 16, fontWeight: '800' },
   role: { fontSize: 11, fontWeight: '800', marginTop: 2 },
   sectionLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, marginTop: 8, marginBottom: 1 },
-  group: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  group: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   row: { minHeight: 68, paddingHorizontal: 12, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 11 },
   rowIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   rowCopy: { flex: 1, gap: 3 },
-  rowTitle: { fontSize: 14, fontWeight: '800' },
+  rowTitle: { fontSize: 13, fontWeight: '700' },
   rowDescription: { fontSize: 12, lineHeight: 17 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 61 },
   signOut: { minHeight: 50, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 12 },

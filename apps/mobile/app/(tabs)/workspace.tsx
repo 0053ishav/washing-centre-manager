@@ -56,19 +56,19 @@ export default function WorkspaceScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 14 },
-  title: { fontSize: 26, fontWeight: '800' },
-  subtitle: { lineHeight: 21, marginBottom: 8 },
+  container: { flex: 1, padding: 16, gap: 12 },
+  title: { fontSize: 24, fontWeight: '800' },
+  subtitle: { fontSize: 11, lineHeight: 17, marginBottom: 4 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: 12,
+    padding: 12,
   },
   cardContent: { flex: 1, gap: 5 },
-  workspaceName: { fontSize: 16, fontWeight: '700' },
-  meta: { fontSize: 13, textTransform: 'capitalize' },
+  workspaceName: { fontSize: 13, fontWeight: '700' },
+  meta: { fontSize: 11, textTransform: 'capitalize' },
   activeLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
 });

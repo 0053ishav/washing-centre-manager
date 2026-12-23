@@ -134,9 +134,9 @@ export default function InvitationAcceptanceScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 16 },
-  icon: { width: 64, height: 64, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '900' },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, gap: 16 },
+  icon: { width: 64, height: 64, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 20, fontWeight: '800' },
   message: { fontSize: 13, lineHeight: 20, textAlign: 'center', maxWidth: 300 },
-  button: { minHeight: 48, borderRadius: 11, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', minWidth: 210 },
+  button: { minHeight: 44, borderRadius: 11, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', minWidth: 210 },
 });

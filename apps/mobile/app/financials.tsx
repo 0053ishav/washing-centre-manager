@@ -97,16 +97,16 @@ function Kpi({label,value,hint,tone,colors}:{label:string;value:string;hint:stri
 }
 
 const styles=StyleSheet.create({
- container:{flexGrow:1,padding:18,paddingBottom:28,gap:13},
+ container:{flexGrow:1,padding: 16,paddingBottom:28,gap:13},
  header:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:2},
  back:{width:40,height:40,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},
- title:{fontSize:21,fontWeight:'800'},subtitle:{fontSize:11},
+ title:{fontSize: 24, fontWeight: '800'},subtitle:{fontSize:11},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:10},
- kpi:{width:'47%',flexGrow:1,minHeight:100,borderWidth:1,borderRadius:15,padding:12,gap:7},
+ kpi:{width:'47%',flexGrow:1,minHeight:100,borderWidth:1,borderRadius: 12,padding:12,gap:7},
  kpiLabel:{fontSize:11,fontWeight:'700'},kpiValue:{fontSize:20,fontWeight:'900',fontVariant:['tabular-nums']},kpiHint:{fontSize:10,lineHeight:14},
  addBadge:{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:20,backgroundColor:colorsTransparent()},
  sectionTitle:{fontSize:15,fontWeight:'800',marginTop:2},
- navList:{borderWidth:1,borderRadius:15,overflow:'hidden'},
+ navList:{borderWidth:1,borderRadius: 12,overflow:'hidden'},
  navRow:{minHeight:58,paddingHorizontal:12,paddingVertical:9,flexDirection:'row',alignItems:'center',gap:11},
  navIcon:{width:38,height:38,borderRadius:11,borderWidth:1,alignItems:'center',justifyContent:'center'},
  navTitle:{fontSize:13,fontWeight:'800'},navDetail:{fontSize:10,lineHeight:14,flex:1},

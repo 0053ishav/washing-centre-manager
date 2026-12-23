@@ -110,17 +110,17 @@ export default function AboutScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 36 },
   navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  headerTitle: { fontSize: 21, fontWeight: '800' },
-  subtitle: { fontSize: 13, lineHeight: 19 },
-  card: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 15, marginTop: 8 },
+  headerTitle: { fontSize: 24, fontWeight: '800' },
+  subtitle: { fontSize: 11, lineHeight: 17 },
+  card: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 15, marginTop: 8 },
   heading: { fontSize: 14, fontWeight: '800', marginTop: 15, marginBottom: 6 },
   body: { fontSize: 13, lineHeight: 20 },
   divider: { height: StyleSheet.hairlineWidth, marginTop: 14 },
-  brandCard: { borderWidth: 1, borderRadius: 16, padding: 20, alignItems: 'center', gap: 9, marginTop: 8 },
+  brandCard: { borderWidth: 1, borderRadius: 12, padding: 16, alignItems: 'center', gap: 9, marginTop: 8 },
   brandIcon: { width: 58, height: 58, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   brandTitle: { fontSize: 19, fontWeight: '900' },
   versionRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

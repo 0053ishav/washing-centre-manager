@@ -75,16 +75,16 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 32 },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 32 },
   navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  headerTitle: { fontSize: 21, fontWeight: '800' },
-  subtitle: { fontSize: 13, lineHeight: 19 },
+  headerTitle: { fontSize: 24, fontWeight: '800' },
+  subtitle: { fontSize: 11, lineHeight: 17 },
   avatar: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginVertical: 12 },
   avatarText: { fontSize: 28, fontWeight: '900' },
   avatarImage: { width: '100%', height: '100%', borderRadius: 34 },
-  card: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  card: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   field: { padding: 16, gap: 6 },
   label: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   value: { fontSize: 15, fontWeight: '700' },
