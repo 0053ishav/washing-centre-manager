@@ -17,7 +17,7 @@ export default function FinancialOutstandingScreen(){
   const paid=new Map<string,number>();for(const p of data.payments)if(!p.reversed_at)paid.set(p.wash_record_id,(paid.get(p.wash_record_id)??0)+Number(p.amount));
   const customer=new Map(data.customers.map(c=>[c.id,c]));
   const map=new Map<string,DueGroup>();
-  for(const wash of data.washes.filter(w=>w.status==='completed')){
+  for(const wash of data.washes.filter(w=>w.status!=='cancelled')){
    const due=Math.max(Number(wash.price)-(paid.get(wash.id)??0),0);if(due<=0.009)continue;
    const customerId=wash.customer_id??(wash.vehicle_id?data.vehicleCustomerIds[wash.vehicle_id]:undefined);
    const linked=customerId?customer.get(customerId):undefined;
@@ -31,10 +31,10 @@ export default function FinancialOutstandingScreen(){
  const total=groups.reduce((s,g)=>s+g.total,0);const count=groups.reduce((s,g)=>s+g.washes.length,0);
  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:colors.background}}><ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}
             progressBackgroundColor={colors.surface} />}>
-  <View style={styles.header}><Pressable onPress={()=>router.back()} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:26}}>‹</Text></Pressable><View style={{flex:1}}><Text style={[styles.title,{color:colors.text}]}>Outstanding</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Unpaid completed washes · all time</Text></View></View>
+  <View style={styles.header}><Pressable onPress={()=>router.back()} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:26}}>‹</Text></Pressable><View style={{flex:1}}><Text style={[styles.title,{color:colors.text}]}>Outstanding</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Unpaid open and completed washes · all time</Text></View></View>
   {query.isPending?<ActivityIndicator color={colors.primary}/>:null}
   {query.data?<><View style={[styles.total,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.sub,{color:colors.mutedText}]}>Total outstanding</Text><Text style={[styles.totalValue,{color:colors.danger}]}>{money(total)}</Text><Text style={[styles.sub,{color:colors.mutedText}]}>{count} unpaid washes · {groups.length} customers / walk-ins</Text></View>
-   {!groups.length?<Text style={[styles.empty,{color:colors.mutedText}]}>No outstanding balances. All completed washes are paid.</Text>:null}
+   {!groups.length?<Text style={[styles.empty,{color:colors.mutedText}]}>No outstanding balances. All open and completed washes are paid.</Text>:null}
    {groups.map(group=><View key={group.key} style={[styles.group,{backgroundColor:colors.surface,borderColor:colors.border}]}>
     <View style={styles.groupHead}><View style={{flex:1,gap:3}}><Text style={[styles.name,{color:colors.text}]}>{group.name}</Text>{group.phone?<Text style={[styles.sub,{color:colors.mutedText}]}>{group.phone}</Text>:null}<Text style={[styles.sub,{color:colors.mutedText}]}>{group.washes.length} unpaid {group.washes.length===1?'wash':'washes'}</Text></View><Text style={[styles.groupTotal,{color:colors.danger}]}>{money(group.total)}</Text></View>
     {group.washes.map(wash=><Pressable key={wash.id} onPress={()=>router.push(`/wash/${wash.id}`)} style={[styles.washRow,{borderTopColor:colors.border}]}>
