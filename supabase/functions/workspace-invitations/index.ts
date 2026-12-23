@@ -20,6 +20,16 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'The invitation request could not be completed.';
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] ?? character);
+}
+
 async function sendInvitationEmail(email: string, role: InvitationRole, url: string) {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const from = Deno.env.get('INVITATION_FROM_EMAIL');
@@ -38,13 +48,16 @@ async function sendInvitationEmail(email: string, role: InvitationRole, url: str
       from,
       to: [email],
       subject: 'You have been invited to a washing centre workspace',
-      html: '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#172033">' +
-        '<h2>You have a workspace invitation</h2>' +
-        '<p>You have been invited to join a washing centre workspace as a <strong>' + role + '</strong>.</p>' +
-        '<p>The invitation is valid for 7 days and can only be accepted by signing in with this email address.</p>' +
-        '<p><a href="' + url + '" style="display:inline-block;padding:12px 18px;background:#1769e0;color:#fff;text-decoration:none;border-radius:8px">Accept invitation</a></p>' +
-        '<p style="font-size:12px;color:#667085">If you were not expecting this invitation, you can ignore this email.</p>' +
-      '</div>',
+      html: '<div style="margin:0;padding:36px 16px;background:#f7f8f4;font-family:Arial,Helvetica,sans-serif;color:#17231f">' +
+        '<div style="max-width:520px;margin:0 auto;padding:36px 32px;background:#fff;border:1px solid #e4e9e2;border-radius:8px">' +
+        '<div style="display:inline-block;padding:8px 11px;background:#183b30;border-radius:8px;color:#b9ed79;font-size:13px;font-weight:700;letter-spacing:2px">WCM</div>' +
+        '<p style="margin:28px 0 10px;color:#648264;font-size:10px;font-weight:700;letter-spacing:1.5px">YOU’VE BEEN INVITED</p>' +
+        '<h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;letter-spacing:-1px;color:#17231f">Join your washing centre workspace.</h1>' +
+        '<p style="margin:0 0 12px;color:#68756f;font-size:14px;line-height:1.7">You have been invited to join a Washing Centre Manager workspace as a <strong style="color:#183b30">' + escapeHtml(role) + '</strong>.</p>' +
+        '<p style="margin:0 0 26px;color:#68756f;font-size:13px;line-height:1.7">This invitation is valid for 7 days. Sign in with the email address that received this message to accept it.</p>' +
+        '<a href="' + escapeHtml(url) + '" style="display:block;padding:15px 18px;background:#183b30;color:#fff;text-align:center;text-decoration:none;border-radius:5px;font-size:13px;font-weight:700">Open invitation&nbsp; ↗</a>' +
+        '<p style="margin:24px 0 0;padding-top:18px;border-top:1px solid #edf0eb;color:#8a958d;font-size:11px;line-height:1.7">If you were not expecting this invitation, you can safely ignore this email.</p>' +
+        '</div><p style="max-width:520px;margin:18px auto 0;text-align:center;color:#96a097;font-size:10px">Washing Centre Manager · Less paperwork. A clearer view of every wash.</p></div>',
       text: 'You have been invited to join a washing centre workspace as a ' + role + '. Accept within 7 days using this link: ' + url + '. Sign in with this email address.',
     }),
   });
@@ -62,15 +75,16 @@ Deno.serve(async (request: Request) => {
     if (!token || token.length < 32 || token.length > 256) {
       return respond({ error: 'Invalid invitation link.' }, 400);
     }
-    const appScheme = Deno.env.get('INVITATION_APP_SCHEME') ?? 'washingcentre-dev';
-    const appLink = appScheme + '://invite/' + encodeURIComponent(token);
-    return new Response(
-      '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=' + appLink + '"><title>Workspace invitation</title></head>' +
-      '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.5;color:#172033"><h2>Opening Washing Centre Manager…</h2>' +
-      '<p>If the app does not open automatically, tap below.</p><p><a href="' + appLink + '">Open invitation in the app</a></p>' +
-      '<p>If you do not have the app installed, install it and open this invitation link again.</p></body></html>',
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' } },
-    );
+    const webBase = (Deno.env.get('INVITATION_WEB_URL_BASE') ?? 'https://wash.ishav.space/invite').replace(/\\/+$/, '');
+    const invitationUrl = webBase + '/' + encodeURIComponent(token);
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: invitationUrl,
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    });
   }
   if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405);
 
@@ -214,8 +228,8 @@ Deno.serve(async (request: Request) => {
       return respond({ error: 'The invitation was created but no invitation token was returned.' }, 500);
     }
 
-    const baseUrl = Deno.env.get('INVITATION_URL_BASE') ?? supabaseUrl.replace(/\/$/, '') + '/functions/v1/workspace-invitations?token=';
-    const invitationUrl = baseUrl + invitationResult.token;
+    const baseUrl = (Deno.env.get('INVITATION_URL_BASE') ?? 'https://wash.ishav.space/invite').replace(/\\/+$/, '');
+    const invitationUrl = baseUrl + '/' + encodeURIComponent(invitationResult.token);
 
     if (body.channel === 'email') {
       try {
