@@ -213,16 +213,16 @@ export default function VehiclesScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 18, gap: 12, paddingBottom: 36 },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 36 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { width: 40, height: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: '900' }, sub: { fontSize: 11, lineHeight: 17 },
+  title: { fontSize: 24, fontWeight: '800' }, sub: { fontSize: 11, lineHeight: 17 },
   add: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 10 },
   section: { fontSize: 15, fontWeight: '800' }, label: { fontSize: 12, fontWeight: '700' },
-  form: { borderWidth: 1, borderRadius: 15, padding: 14, gap: 9 },
+  form: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 9 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, fontSize: 14 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   choice: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8, justifyContent: 'center' },
-  card: { borderWidth: 1, borderRadius: 13, padding: 13, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  card: { borderWidth: 1, borderRadius: 11, padding: 13, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   name: { fontSize: 14, fontWeight: '800' },
 });
