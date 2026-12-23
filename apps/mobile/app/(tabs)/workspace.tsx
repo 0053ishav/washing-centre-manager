@@ -15,7 +15,8 @@ export default function WorkspaceScreen() {
   const { colors } = useAppTheme();
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.primary} colors={[colors.primary]} />}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}>
       <Text style={[styles.title, { color: colors.text }]}>Your workspaces</Text>
       <Text style={[styles.subtitle, { color: colors.mutedText }]}>
         Switch between the workspaces you belong to.
