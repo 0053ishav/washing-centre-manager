@@ -161,13 +161,13 @@ export default function ArchivedServicesScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 21, fontWeight: '800' },
-  container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
+  title: { fontSize: 24, fontWeight: '800' },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 36 },
   navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  headerTitle: { flex: 1, fontSize: 21, fontWeight: '800' },
-  subtitle: { fontSize: 13, lineHeight: 19 },
+  headerTitle: { flex: 1, fontSize: 24, fontWeight: '800' },
+  subtitle: { fontSize: 11, lineHeight: 17 },
   serviceCard: { borderWidth: 1, borderRadius: 12, padding: 13 },
   cardContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   serviceIcon: { fontSize: 27 },
