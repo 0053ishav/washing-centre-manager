@@ -37,7 +37,7 @@ export default function FinancialPaymentsScreen(){
       'Method,Net collections',
       ...methods.map(m => methodName[m.method] + ',' + money(m.amount)),
     ];
-    void Share.share({ message: lines.join('\\n') });
+    void Share.share({ message: lines.join('\n') });
   }} style={[styles.row,{backgroundColor:colors.surface,borderColor:colors.border}]}>
     <Text style={{color:colors.primary,fontWeight:'800'}}>Share collection summary</Text>
   </Pressable>
