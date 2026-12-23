@@ -41,9 +41,9 @@ export default function WorkspaceErrorScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 28 },
+  container: { flex: 1, justifyContent: 'center', padding: 16 },
   title: { fontSize: 24, fontWeight: '800' },
   message: { lineHeight: 22, marginTop: 12 },
-  button: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
+  button: { minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
   buttonText: { fontWeight: '700' },
 });
