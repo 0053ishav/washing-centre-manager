@@ -231,23 +231,6 @@ export default function WashDetailsScreen() {
   });
 
 
-  const editWashMutation = useMutation({
-    mutationFn: async () => {
-      if (!workspaceId || !id || !details) throw new Error('Wash record is unavailable.');
-      const serviceName = editServiceName.trim();
-      const price = Number(editPrice);
-      if (!serviceName) throw new Error('Service name cannot be empty.');
-      if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid wash amount.');
-      if (price + 0.001 < paidTotal) throw new Error('Wash amount cannot be lower than payments already recorded.');
-      const { error } = await supabase.from('wash_records').update({
-        service_name: serviceName, price, notes: editNotes.trim() || null,
-      }).eq('id', id).eq('workspace_id', workspaceId);
-      if (error) throw error;
-    },
-    onSuccess: async () => { setEditingWash(false); await invalidateWashData(); },
-    onError: error => Alert.alert('Could not update wash', error instanceof Error ? error.message : 'Please try again.'),
-  });
-
   const reversalMutation = useMutation({
     mutationFn: async () => {
       if (!reversingPaymentId || !reversalReason.trim()) throw new Error('Enter a reason for this reversal.');
@@ -271,6 +254,23 @@ export default function WashDetailsScreen() {
   const washPrice = details ? Number(details.wash.price) : 0;
   const outstanding = Math.max(washPrice - paidTotal, 0);
   const paidPercent = washPrice > 0 ? Math.min((paidTotal / washPrice) * 100, 100) : 0;
+
+  const editWashMutation = useMutation({
+    mutationFn: async () => {
+      if (!workspaceId || !id || !details) throw new Error('Wash record is unavailable.');
+      const serviceName = editServiceName.trim();
+      const price = Number(editPrice);
+      if (!serviceName) throw new Error('Service name cannot be empty.');
+      if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid wash amount.');
+      if (price + 0.001 < paidTotal) throw new Error('Wash amount cannot be lower than payments already recorded.');
+      const { error } = await supabase.from('wash_records').update({
+        service_name: serviceName, price, notes: editNotes.trim() || null,
+      }).eq('id', id).eq('workspace_id', workspaceId);
+      if (error) throw error;
+    },
+    onSuccess: async () => { setEditingWash(false); await invalidateWashData(); },
+    onError: error => Alert.alert('Could not update wash', error instanceof Error ? error.message : 'Please try again.'),
+  });
 
 
   const receiptText = () => {
