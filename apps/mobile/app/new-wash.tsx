@@ -160,8 +160,8 @@ export default function NewWashScreen() {
         queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ['financial-data', workspaceId] }),
       ]);
-      if (paymentError) Alert.alert('Wash saved, payment not recorded', paymentError + ' You can record the payment from wash details.');
-      router.replace({ pathname: '/wash/[id]', params: { id: washRecordId } });
+      if (paymentError) Alert.alert('Wash saved, payment not recorded', paymentError + ' You can record the payment from Wash History.');
+      router.replace('/(tabs)/washes');
     },
     onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Could not save this wash.'),
   });

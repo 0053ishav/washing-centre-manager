@@ -1,8 +1,10 @@
 import { useClerk, useUser } from '@clerk/expo';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppAlert, type AppAlertConfig } from '@/components/AppAlert';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
 
@@ -36,6 +38,7 @@ export default function MoreScreen() {
   const { user } = useUser();
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
+  const [alert, setAlert] = useState<AppAlertConfig | null>(null);
 
   const displayName = user?.fullName?.trim() || user?.firstName?.trim() || 'Account';
   const email = user?.primaryEmailAddress?.emailAddress || 'No email address';
@@ -44,10 +47,15 @@ export default function MoreScreen() {
     : 'Workspace member';
 
   const confirmSignOut = () => {
-    Alert.alert('Sign out?', 'You can sign back in at any time.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
-    ]);
+    setAlert({
+      title: 'Sign out?',
+      message: 'You can sign back in at any time.',
+      variant: 'warning',
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+      ],
+    });
   };
 
   return (
@@ -154,6 +162,7 @@ export default function MoreScreen() {
         </Pressable>
         <Text style={[styles.footer, { color: colors.mutedText }]}>Washing Center Manager</Text>
       </ScrollView>
+      <AppAlert alert={alert} onDismiss={() => setAlert(null)} />
     </SafeAreaView>
   );
 }
