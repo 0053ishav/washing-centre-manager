@@ -52,7 +52,8 @@ export default function FinancialsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:colors.background}}>
-      <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching&&!query.isPending} onRefresh={()=>void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}/>}>
+      <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching&&!query.isPending} onRefresh={()=>void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface}/>}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={()=>router.canGoBack()?router.back():router.replace('/(tabs)')} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:28,lineHeight:30}}>‹</Text></Pressable>
           <View style={{flex:1,gap:2}}><Text style={[styles.title,{color:colors.text}]}>Financials</Text><Text style={[styles.subtitle,{color:colors.mutedText}]}>Your business at a glance</Text></View>
