@@ -150,7 +150,11 @@ export default function CustomersScreen() {
           return;
         }
         setDialog(null);
-        await queryClient.invalidateQueries({ queryKey: ['customers', workspaceId] });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['customers', workspaceId] }),
+          queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
+          queryClient.invalidateQueries({ queryKey: ['wash-detail', workspaceId] }),
+        ]);
       },
     });
   }
