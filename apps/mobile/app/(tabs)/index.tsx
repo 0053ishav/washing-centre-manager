@@ -227,7 +227,7 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.mutedText }]}>WASH CENTRE</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.eyebrow, { color: colors.mutedText }]}>{activeMembership?.workspace.name ?? 'Workspace'}</Text>
             <Text style={[styles.title, { color: colors.text }]}>Dashboard</Text>
             <Text style={[styles.date, { color: colors.mutedText }]}>{todayLabel}</Text>
           </View>
