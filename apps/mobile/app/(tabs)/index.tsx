@@ -171,6 +171,7 @@ export default function HomeScreen() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['financial-data', workspaceId] }),
       ]);
     },
     onError: (error) => Alert.alert('Could not complete wash', error instanceof Error ? error.message : 'Please try again.'),
@@ -220,12 +221,13 @@ export default function HomeScreen() {
             onRefresh={onRefresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
+            progressBackgroundColor={colors.surface}
           />
         }
       >
         <View style={styles.header}>
           <View>
-            <Text style={[styles.eyebrow, { color: colors.mutedText }]}>WASH CENTRE</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.eyebrow, { color: colors.mutedText }]}>{activeMembership?.workspace.name ?? 'Workspace'}</Text>
             <Text style={[styles.title, { color: colors.text }]}>Dashboard</Text>
             <Text style={[styles.date, { color: colors.mutedText }]}>{todayLabel}</Text>
           </View>

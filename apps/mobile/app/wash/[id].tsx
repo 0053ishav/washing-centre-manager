@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -171,6 +172,7 @@ export default function WashDetailsScreen() {
       queryClient.invalidateQueries({ queryKey: ['wash-detail', workspaceId, id] }),
       queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
       queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
+      queryClient.invalidateQueries({ queryKey: ['financial-data', workspaceId] }),
     ]);
   };
 
@@ -236,7 +238,8 @@ export default function WashDetailsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={(query.isRefetching || categoryIconsQuery.isRefetching) && !query.isPending} onRefresh={() => void Promise.all([query.refetch(), categoryIconsQuery.refetch()])} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}>
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"

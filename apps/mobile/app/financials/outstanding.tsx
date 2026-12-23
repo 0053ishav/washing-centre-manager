@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useSupabase } from '@/providers/supabase-provider';
@@ -29,7 +29,8 @@ export default function FinancialOutstandingScreen(){
   return Array.from(map.values()).sort((a,b)=>b.total-a.total);
  },[query.data]);
  const total=groups.reduce((s,g)=>s+g.total,0);const count=groups.reduce((s,g)=>s+g.washes.length,0);
- return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:colors.background}}><ScrollView contentContainerStyle={styles.container}>
+ return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:colors.background}}><ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}>
   <View style={styles.header}><Pressable onPress={()=>router.back()} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:26}}>‹</Text></Pressable><View style={{flex:1}}><Text style={[styles.title,{color:colors.text}]}>Outstanding</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Unpaid completed washes · all time</Text></View></View>
   {query.isPending?<ActivityIndicator color={colors.primary}/>:null}
   {query.data?<><View style={[styles.total,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.sub,{color:colors.mutedText}]}>Total outstanding</Text><Text style={[styles.totalValue,{color:colors.danger}]}>{money(total)}</Text><Text style={[styles.sub,{color:colors.mutedText}]}>{count} unpaid washes · {groups.length} customers / walk-ins</Text></View>

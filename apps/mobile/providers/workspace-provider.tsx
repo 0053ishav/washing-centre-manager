@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type PropsWithChildren,
 } from 'react';
 
@@ -58,6 +59,28 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const [activeWorkspaceId, setActiveWorkspaceIdState] = useState<string | null>(null);
+  const previousMembershipIds = useRef<Set<string> | null>(null);
+  const previousUserId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    if (!isSignedIn || !userId) {
+      queryClient.clear();
+      previousMembershipIds.current = null;
+      previousUserId.current = null;
+      setActiveWorkspaceIdState(null);
+      return;
+    }
+
+    if (previousUserId.current && previousUserId.current !== userId) {
+      queryClient.clear();
+      previousMembershipIds.current = null;
+      setActiveWorkspaceIdState(null);
+    }
+
+    previousUserId.current = userId;
+  }, [isLoaded, isSignedIn, queryClient, userId]);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId || !isUserLoaded || !user || user.id !== userId) {
@@ -102,6 +125,9 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
   const membershipsQuery = useQuery({
     queryKey: ['workspace-memberships', userId],
     enabled: isLoaded && Boolean(isSignedIn && userId),
+    // Detect membership removal even if the user stays inside the app.
+    refetchInterval: 300_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       if (!userId) return [];
 
@@ -153,17 +179,36 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
   });
 
   useEffect(() => {
-    if (
-      membershipsQuery.data?.length &&
-      !membershipsQuery.data.some((item) => item.workspace_id === activeWorkspaceId)
-    ) {
-      setActiveWorkspaceIdState(membershipsQuery.data[0].workspace_id);
+    if (!membershipsQuery.isSuccess) return;
+
+    const nextMembershipIds = new Set(
+      (membershipsQuery.data ?? []).map((membership) => membership.workspace_id),
+    );
+    const previousIds = previousMembershipIds.current;
+
+    // A successful membership refresh is authoritative. Remove cached data
+    // for workspaces that are no longer accessible to this Clerk user.
+    if (previousIds) {
+      for (const revokedWorkspaceId of previousIds) {
+        if (nextMembershipIds.has(revokedWorkspaceId)) continue;
+        queryClient.removeQueries({
+          predicate: (query) =>
+            query.queryKey[0] !== 'workspace-memberships' &&
+            query.queryKey.includes(revokedWorkspaceId),
+        });
+      }
     }
 
-    if (membershipsQuery.data?.length === 0) {
+    previousMembershipIds.current = nextMembershipIds;
+
+    if (membershipsQuery.data?.length) {
+      if (!membershipsQuery.data.some((item) => item.workspace_id === activeWorkspaceId)) {
+        setActiveWorkspaceIdState(membershipsQuery.data[0].workspace_id);
+      }
+    } else {
       setActiveWorkspaceIdState(null);
     }
-  }, [activeWorkspaceId, membershipsQuery.data]);
+  }, [activeWorkspaceId, membershipsQuery.data, membershipsQuery.isSuccess, queryClient]);
 
   const refresh = useCallback(async () => {
     await membershipsQuery.refetch();

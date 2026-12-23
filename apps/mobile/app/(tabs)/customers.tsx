@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
@@ -117,7 +117,11 @@ export default function CustomersScreen() {
       }
 
       setModalVisible(false);
-      await queryClient.invalidateQueries({ queryKey: ['customers', workspaceId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['customers', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['wash-detail', workspaceId] }),
+      ]);
     } catch (error) {
       setDialog({
         title: 'Could not save customer',
@@ -146,7 +150,11 @@ export default function CustomersScreen() {
           return;
         }
         setDialog(null);
-        await queryClient.invalidateQueries({ queryKey: ['customers', workspaceId] });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['customers', workspaceId] }),
+          queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
+          queryClient.invalidateQueries({ queryKey: ['wash-detail', workspaceId] }),
+        ]);
       },
     });
   }
@@ -172,6 +180,8 @@ export default function CustomersScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
+        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.container, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 24) + 18 }]}
       >
