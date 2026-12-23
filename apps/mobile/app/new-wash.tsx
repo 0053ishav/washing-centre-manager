@@ -195,7 +195,7 @@ export default function NewWashScreen() {
         <Text style={[styles.label, { color: colors.text }]}>Customer (optional)</Text>
         <Text style={[styles.subtitle, { color: colors.mutedText }]}>Choose a saved customer or keep this as a walk-in wash.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          <Pressable onPress={() => setCustomerId(null)} style={[styles.statusOption, { backgroundColor: customerId === null ? colors.primary : colors.surface, borderColor: customerId === null ? colors.primary : colors.border }]}>
+          <Pressable onPress={() => { setCustomerId(null); setVehicleId(null); }} style={[styles.statusOption, { backgroundColor: customerId === null ? colors.primary : colors.surface, borderColor: customerId === null ? colors.primary : colors.border }]}>
             <Text style={{ color: customerId === null ? colors.onPrimary : colors.text, fontWeight: '700' }}>Walk-in</Text>
           </Pressable>
           {(customersQuery.data ?? []).map((customer) => {
