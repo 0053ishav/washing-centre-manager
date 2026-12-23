@@ -23,6 +23,7 @@ export default function InvitationAcceptanceScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('Preparing your invitation…');
   const [failed, setFailed] = useState(false);
+  const [requiresAccountSwitch, setRequiresAccountSwitch] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -40,6 +41,8 @@ export default function InvitationAcceptanceScreen() {
       });
       if (error || data?.error || !data?.workspaceId) {
         setFailed(true);
+        const accountMismatch = data?.code === 'INVITATION_EMAIL_MISMATCH';
+        setRequiresAccountSwitch(accountMismatch);
         setMessage(data?.error || error?.message || 'This invitation could not be accepted.');
         setBusy(false);
         return;
@@ -77,7 +80,7 @@ export default function InvitationAcceptanceScreen() {
             <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Sign in or create account</Text>
           </Pressable>
         ) : null}
-        {failed ? (
+        {failed && !requiresAccountSwitch ? (
           <Pressable onPress={() => { started.current = false; setFailed(false); }} style={[styles.button, { borderColor: colors.border, borderWidth: 1 }]}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>Try again</Text>
           </Pressable>
