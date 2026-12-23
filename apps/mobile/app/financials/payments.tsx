@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSupabase } from '@/providers/supabase-provider';
@@ -26,6 +26,21 @@ export default function FinancialPaymentsScreen(){
             progressBackgroundColor={colors.surface} />}>
   <View style={styles.header}><Pressable onPress={()=>router.back()} style={[styles.back,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text,fontSize:26}}>‹</Text></Pressable><View style={{flex:1}}><Text style={[styles.title,{color:colors.text}]}>Payments</Text><Text style={[styles.sub,{color:colors.mutedText}]}>Money received in this period</Text></View></View>
   <FinancialsDateFilter start={start} end={end} onChange={(s,e)=>{setStart(s);setEnd(e);}}/>
+  <Pressable onPress={() => {
+    const lines = [
+      'Daily collection summary',
+      'Period: ' + start.toLocaleDateString('en-IN') + ' - ' + new Date(end.getTime()-1).toLocaleDateString('en-IN'),
+      'Net collections: ' + money(collected),
+      'Gross receipts: ' + money(gross),
+      'Reversed: ' + money(refundTotal),
+      '',
+      'Method,Net collections',
+      ...methods.map(m => methodName[m.method] + ',' + money(m.amount)),
+    ];
+    void Share.share({ message: lines.join('\n') });
+  }} style={[styles.row,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+    <Text style={{color:colors.primary,fontWeight:'800'}}>Share collection summary</Text>
+  </Pressable>
   {query.isPending?<ActivityIndicator color={colors.primary}/>:null}
   {query.data?<><View style={[styles.total,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.sub,{color:colors.mutedText}]}>Net collections</Text><Text style={[styles.totalValue,{color:colors.text}]}>{money(collected)}</Text><Text style={[styles.sub,{color:colors.mutedText}]}>{receipts.length} receipts · {money(refundTotal)} reversed</Text></View>
    <Text style={[styles.section,{color:colors.text}]}>Payment method breakdown</Text>

@@ -36,6 +36,8 @@ export default function NewWashScreen() {
   }, [activeMembership?.role, router]);
 
   const [category, setCategory] = useState('car');
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [vehicleId, setVehicleId] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed' | 'cancelled'>('pending');
   const [paymentReceived, setPaymentReceived] = useState(false);
@@ -57,6 +59,31 @@ export default function NewWashScreen() {
         .order('name');
       if (error) throw error;
       return (data ?? []) as Service[];
+    },
+  });
+
+  const customersQuery = useQuery({
+    queryKey: ['customers', workspaceId],
+    enabled: Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('customers')
+        .select('id, name, phone').eq('workspace_id', workspaceId!)
+        .is('archived_at', null).order('name').limit(300);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const vehiclesQuery = useQuery({
+    queryKey: ['vehicles', workspaceId],
+    enabled: Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('vehicles')
+        .select('id, registration_number, vehicle_category, make_model, customer_id')
+        .eq('workspace_id', workspaceId!).is('archived_at', null)
+        .order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return data ?? [];
     },
   });
 
@@ -100,6 +127,8 @@ export default function NewWashScreen() {
         p_vehicle_category: category,
         p_notes: notes.trim() || null,
         p_registration_number: registrationNumber.trim() || null,
+        p_customer_id: customerId,
+        p_vehicle_id: vehicleId,
       });
       if (error) throw error;
       if (!washRecordId) throw new Error('Wash was created but its ID was not returned.');
@@ -139,6 +168,7 @@ export default function NewWashScreen() {
 
   const chooseCategory = (next: string) => {
     setCategory(next);
+    setVehicleId(null);
     setServiceId(null);
     setErrorMessage(null);
   };
@@ -161,6 +191,45 @@ export default function NewWashScreen() {
         <View style={{ gap: 6 }}>
           <Text style={[styles.subtitle, { color: colors.mutedText }]}>Choose the vehicle category and a service that covers it. The service price is applied automatically.</Text>
         </View>
+
+        <Text style={[styles.label, { color: colors.text }]}>Customer (optional)</Text>
+        <Text style={[styles.subtitle, { color: colors.mutedText }]}>Choose a saved customer or keep this as a walk-in wash.</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Pressable onPress={() => { setCustomerId(null); setVehicleId(null); }} style={[styles.statusOption, { backgroundColor: customerId === null ? colors.primary : colors.surface, borderColor: customerId === null ? colors.primary : colors.border }]}>
+            <Text style={{ color: customerId === null ? colors.onPrimary : colors.text, fontWeight: '700' }}>Walk-in</Text>
+          </Pressable>
+          {(customersQuery.data ?? []).map((customer) => {
+            const selected = customer.id === customerId;
+            return <Pressable key={customer.id} onPress={() => setCustomerId(customer.id)} style={[styles.statusOption, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+              <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{customer.name}</Text>
+              {customer.phone ? <Text style={{ color: selected ? colors.onPrimary : colors.mutedText, fontSize: 10 }}>{customer.phone}</Text> : null}
+            </Pressable>;
+          })}
+          <Pressable onPress={() => router.push('/(tabs)/customers')} style={[styles.statusOption, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={{ color: colors.primary, fontWeight: '800' }}>＋ Add customer</Text>
+          </Pressable>
+        </ScrollView>
+        {customersQuery.error ? <Text style={{ color: colors.danger, fontSize: 11 }}>Couldn't load customers. You can still save this as a walk-in wash.</Text> : null}
+
+        <Text style={[styles.label, { color: colors.text }]}>Saved vehicle (optional)</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Pressable onPress={() => setVehicleId(null)} style={[styles.statusOption, { backgroundColor: vehicleId === null ? colors.primary : colors.surface, borderColor: vehicleId === null ? colors.primary : colors.border }]}>
+            <Text style={{ color: vehicleId === null ? colors.onPrimary : colors.text, fontWeight: '700' }}>New / walk-in vehicle</Text>
+          </Pressable>
+          {(vehiclesQuery.data ?? []).filter(v => !v.vehicle_category || v.vehicle_category === category).map(v => {
+            const selected = vehicleId === v.id;
+            return <Pressable key={v.id} onPress={() => {
+              setVehicleId(v.id);
+              if (v.vehicle_category) setCategory(v.vehicle_category);
+              setRegistrationNumber('');
+              if (v.customer_id) setCustomerId(v.customer_id);
+            }} style={[styles.statusOption, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+              <Text style={{ color: selected ? colors.onPrimary : colors.text, fontWeight: '700' }}>{v.registration_number || v.make_model || 'Saved vehicle'}</Text>
+              {v.make_model && v.registration_number ? <Text style={{ color: selected ? colors.onPrimary : colors.mutedText, fontSize: 10 }}>{v.make_model}</Text> : null}
+            </Pressable>;
+          })}
+        </ScrollView>
+        {vehiclesQuery.error ? <Text style={{ color: colors.danger, fontSize: 11 }}>Couldn't load saved vehicles. You can enter a registration number instead.</Text> : null}
 
         <Text style={[styles.label, { color: colors.text }]}>1. Vehicle category</Text>
         {servicesQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
@@ -205,7 +274,7 @@ export default function NewWashScreen() {
             <Text style={[styles.label, { color: colors.text }]}>Registration number (optional)</Text>
             <TextInput
               value={registrationNumber}
-              onChangeText={setRegistrationNumber}
+              onChangeText={(value) => { setRegistrationNumber(value); if (value.trim()) setVehicleId(null); }}
               autoCapitalize="characters"
               placeholder="e.g. HR06AB1234"
               placeholderTextColor={colors.mutedText}

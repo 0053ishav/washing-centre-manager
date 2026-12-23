@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -15,6 +16,7 @@ type Customer = {
 };
 
 export default function CustomersScreen() {
+  const router = useRouter();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const { activeMembership } = useWorkspace();
@@ -248,6 +250,9 @@ export default function CustomersScreen() {
             </Pressable>
 {canManage ? (
               <View style={styles.actions}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`View ${customer.name} history`} hitSlop={7} onPress={() => router.push({ pathname: '/customer/[id]', params: { id: customer.id } })}>
+                  <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>History</Text>
+                </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${customer.name}`} hitSlop={7} onPress={() => openEdit(customer)}>
                   <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Edit</Text>
                 </Pressable>
