@@ -7,6 +7,7 @@ import * as Sharing from 'expo-sharing';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -88,6 +89,25 @@ function formatDate(value: string) {
 
 function escapeHtml(value: string | number | null | undefined) {
   return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[character]!);
+}
+
+async function getAppIconDataUri(): Promise<string> {
+  try {
+    const asset = Image.resolveAssetSource(require('../../assets/images/icon.png'));
+    if (!asset?.uri) return '';
+    const response = await fetch(asset.uri);
+    if (!response.ok) return '';
+    const blob = await response.blob();
+
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read app icon.'));
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return '';
+  }
 }
 
 function label(value: string | null | undefined) {
@@ -378,6 +398,7 @@ export default function WashDetailsScreen() {
   const exportWash = async (format: 'txt' | 'csv' | 'pdf') => {
     if (!details) return;
     if (format === 'pdf') {
+      const appIconDataUri = await getAppIconDataUri();
       const paymentRows = payments.length
         ? payments.map(payment => `
           <tr>
@@ -393,7 +414,9 @@ export default function WashDetailsScreen() {
   @page { size: A4; margin: 22mm 16mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #172033; font-size: 11px; line-height: 1.5; }
-  .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #1677e8; padding-bottom:16px; margin-bottom:20px; }
+  .top { display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #1677e8; padding-bottom:16px; margin-bottom:20px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .app-icon { width:48px; height:48px; object-fit:contain; border-radius:10px; }
   h1 { margin:0; font-size:24px; letter-spacing:.4px; }
   .eyebrow { color:#667085; font-size:9px; font-weight:bold; letter-spacing:1.6px; margin-bottom:5px; }
   .date { color:#667085; text-align:right; font-size:10px; }
@@ -415,7 +438,7 @@ export default function WashDetailsScreen() {
   .notes { border:1px solid #e4e7ec; border-radius:8px; padding:10px; white-space:pre-wrap; }
   footer { margin-top:28px; border-top:1px solid #eaecf0; padding-top:9px; color:#98a2b3; font-size:9px; text-align:center; }
 </style></head><body>
-  <div class="top"><div><div class="eyebrow">WASHING CENTRE MANAGER</div><h1>Wash report</h1><div class="status">${escapeHtml(statusLabels[details.wash.status])}</div></div><div class="date">Record date<br><strong>${escapeHtml(formatDate(details.wash.created_at))}</strong></div></div>
+  <div class="top"><div class="brand">${appIconDataUri ? '<img class="app-icon" src="' + appIconDataUri + '" alt="Washing Centre Manager icon">' : ''}<div><div class="eyebrow">WASHING CENTRE MANAGER</div><h1>Wash report</h1><div class="status">${escapeHtml(statusLabels[details.wash.status])}</div></div></div><div class="date">Record date<br><strong>${escapeHtml(formatDate(details.wash.created_at))}</strong></div></div>
   <h2>Customer & vehicle</h2>
   <div class="grid">
     <div class="item"><div class="label">Customer</div><div class="value">${escapeHtml(details.customer?.name ?? 'Walk-in')}</div></div>
