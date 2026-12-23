@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
@@ -13,6 +13,8 @@ export default function WashesScreen() {
   const router = useRouter(); const supabase = useSupabase(); const queryClient = useQueryClient(); const { activeMembership } = useWorkspace(); const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id; const canManage = activeMembership?.role !== 'viewer';
   const [washToComplete, setWashToComplete] = useState<Wash | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const categoryIconsQuery = useQuery({
     queryKey: ['workspace-vehicle-category-icons', workspaceId],
     enabled: Boolean(workspaceId),
@@ -27,6 +29,11 @@ export default function WashesScreen() {
     const { data, error } = await supabase.from('wash_records').select('id, service_name, price, status, created_at, vehicle_category').eq('workspace_id', workspaceId!).order('created_at', { ascending: false }).limit(100);
     if (error) throw error; return (data ?? []) as Wash[];
   }});
+  const filteredWashes = (query.data ?? []).filter(w => {
+    const matchesStatus = statusFilter === 'all' || w.status === statusFilter;
+    const q = search.trim().toLowerCase();
+    return matchesStatus && (!q || w.service_name.toLowerCase().includes(q) || (w.vehicle_category ?? '').toLowerCase().includes(q) || w.status.toLowerCase().includes(q));
+  });
   const completeMutation = useMutation({
     mutationFn: async ({ washId, paid, method }: { washId: string; paid: boolean; method: CompletionPaymentMethod }) => {
       if (!workspaceId) throw new Error('No active workspace.');
@@ -62,10 +69,16 @@ export default function WashesScreen() {
             progressBackgroundColor={colors.surface} />}>
     <View style={styles.heading}><View><Text style={[styles.title, { color: colors.text }]}>Wash history</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>Recent activity from this workspace.</Text></View>
       {canManage ? <Pressable onPress={() => router.push('/new-wash')} style={[styles.button, { backgroundColor: colors.primary }]}><Text style={{ color: colors.onPrimary, fontWeight: '800' }}>＋ New</Text></Pressable> : null}</View>
+    <TextInput value={search} onChangeText={setSearch} placeholder="Search service, category or status"
+      placeholderTextColor={colors.mutedText} style={[styles.search, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]} />
+    <View style={styles.filters}>{[{value:'all',label:'All'},{value:'pending',label:'Pending'},{value:'in_progress',label:'In progress'},{value:'completed',label:'Completed'},{value:'cancelled',label:'Cancelled'}].map(f=>
+      <Pressable key={f.value} onPress={()=>setStatusFilter(f.value)} style={[styles.filter,{backgroundColor:statusFilter===f.value?colors.primary:colors.surface,borderColor:colors.border}]}>
+        <Text style={{color:statusFilter===f.value?colors.onPrimary:colors.text,fontSize:11,fontWeight:'700'}}>{f.label}</Text>
+      </Pressable>)}</View>
     {query.isPending ? <ActivityIndicator color={colors.primary} /> : null}
     {query.error ? <Text style={{ color: colors.danger }}>Couldn't load washes. Please try again.</Text> : null}
     {!query.isPending && !query.error && !query.data?.length ? <View style={[styles.empty, { borderColor: colors.border }]}><Text style={[styles.name, { color: colors.text }]}>No washes yet</Text><Text style={[styles.subtitle, { color: colors.mutedText }]}>Your recorded washes will appear here.</Text></View> : null}
-    {query.data?.map(w => <View key={w.id} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    {filteredWashes.map(w => <View key={w.id} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open wash details for ${w.service_name}`}
