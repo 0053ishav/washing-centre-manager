@@ -92,6 +92,13 @@ export default function MoreScreen() {
           />
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
           <MoreRow
+            icon="🚗"
+            title="Vehicles"
+            description="Manage saved vehicles and visit history"
+            onPress={() => router.push('/vehicles')}
+          />
+          <View style={[styles.separator, { backgroundColor: colors.border }]} />
+          <MoreRow
             icon="🔀"
             title="Switch workspace"
             description="Choose another workspace"
