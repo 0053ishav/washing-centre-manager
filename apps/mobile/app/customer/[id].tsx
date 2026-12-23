@@ -81,4 +81,4 @@ export default function CustomerHistoryScreen() {
     </ScrollView>
   </SafeAreaView>;
 }
-const styles=StyleSheet.create({container:{flexGrow:1,padding:18,gap:12,paddingBottom:35},header:{flexDirection:'row',alignItems:'center',gap:11},back:{width:40,height:40,borderWidth:1,borderRadius:12,alignItems:'center',justifyContent:'center'},title:{fontSize:22,fontWeight:'900'},sub:{fontSize:11,lineHeight:17},card:{borderWidth:1,borderRadius:14,padding:14,gap:5},section:{fontSize:15,fontWeight:'800',marginTop:4},row:{borderWidth:1,borderRadius:12,padding:12,gap:4},name:{fontSize:13,fontWeight:'800'}});
+const styles=StyleSheet.create({container:{flexGrow:1,padding: 16,gap:12,paddingBottom:35},header:{flexDirection:'row',alignItems:'center',gap:11},back:{width:40,height:40,borderWidth:1,borderRadius:12,alignItems:'center',justifyContent:'center'},title:{fontSize: 24, fontWeight: '800'},sub:{fontSize:11,lineHeight:17},card:{borderWidth:1,borderRadius: 12,padding:14,gap:5},section:{fontSize:15,fontWeight:'800',marginTop:4},row:{borderWidth:1,borderRadius:12,padding:12,gap:4},name:{fontSize:13,fontWeight:'800'}});
