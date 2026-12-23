@@ -723,15 +723,30 @@ export default function WashDetailsScreen() {
 
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>2. Select service</Text>
                 {editServicesQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
-                {(editServicesQuery.data ?? []).filter(service => service.vehicle_categories?.includes(editCategory)).map(service => <Pressable key={service.id}
-                  onPress={() => { setEditServiceName(service.name); setEditPrice(String(service.price)); setEditError(null); }}
-                  style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: editServiceName === service.name && Number(editPrice) === Number(service.price) ? colors.primary : colors.border }]}>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={{ color: colors.text, fontWeight: '800' }}>{service.name}</Text>
-                    {service.description ? <Text style={{ color: colors.mutedText, fontSize: 11 }}>{service.description}</Text> : null}
-                  </View>
-                  <Text style={{ color: colors.text, fontWeight: '800' }}>{money(Number(service.price))}</Text>
-                </Pressable>)}
+                {(editServicesQuery.data ?? []).filter(service => service.vehicle_categories?.includes(editCategory)).map(service => {
+                  const selected = editServiceName === service.name && Number(editPrice) === Number(service.price);
+                  return (
+                    <Pressable key={service.id}
+                      onPress={() => { setEditServiceName(service.name); setEditPrice(String(service.price)); setEditError(null); }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+                      <View style={[styles.editServiceIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                        <Text style={styles.editServiceEmoji}>{getIconEmoji(service.icon_key, '✨')}</Text>
+                      </View>
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <Text style={{ color: colors.text, fontWeight: '800' }}>{service.name}</Text>
+                        {service.vehicle_categories?.includes('car') ? (
+                          <Text style={{ color: colors.mutedText, fontSize: 11 }}>
+                            Sizes: {service.car_sizes?.length ? service.car_sizes.map(label).join(', ') : 'All sizes'} · Colours: {service.car_colors?.length ? service.car_colors.map(label).join(', ') : 'All colours'}
+                          </Text>
+                        ) : null}
+                        {service.description ? <Text style={{ color: colors.mutedText, fontSize: 11 }}>{service.description}</Text> : null}
+                      </View>
+                      <Text style={{ color: colors.text, fontWeight: '800' }}>{money(Number(service.price))}</Text>
+                    </Pressable>
+                  );
+                })}
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>Service name</Text>
                 <TextInput value={editServiceName} onChangeText={setEditServiceName} placeholder="Service name" placeholderTextColor={colors.mutedText}
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
@@ -853,7 +868,7 @@ export default function WashDetailsScreen() {
               style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
             >
               <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
-                <SymbolView name="doc.richtext" size={20} tintColor={colors.primary} />
+                <SymbolView name={{ ios: "doc.richtext", android: "article" }} size={20} tintColor={colors.primary} />
               </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[styles.exportOptionTitle, { color: colors.text }]}>PDF document</Text>
@@ -966,7 +981,9 @@ const styles = StyleSheet.create({
   editChoiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   editChoice: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   editDetailsToggle: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center' },
-  editServiceOption: { minHeight: 54, borderWidth: 1, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  editServiceOption: { minHeight: 64, borderWidth: 1, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  editServiceIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  editServiceEmoji: { fontSize: 21 },
   paymentForm: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
   fieldLabel: { fontSize: 12, fontWeight: '800' },
   input: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
