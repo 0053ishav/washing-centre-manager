@@ -24,6 +24,7 @@ export default function VehiclesScreen() {
   const { activeMembership } = useWorkspace();
   const { colors } = useAppTheme();
   const workspaceId = activeMembership?.workspace_id;
+  const canManage = activeMembership?.role !== 'viewer';
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [registration, setRegistration] = useState('');
@@ -146,13 +147,13 @@ export default function VehiclesScreen() {
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={[styles.back, { borderColor: colors.border, backgroundColor: colors.surface }]}><Text style={{ color: colors.text, fontSize: 25 }}>‹</Text></Pressable>
         <View style={{ flex: 1 }}><Text style={[styles.title, { color: colors.text }]}>Vehicles</Text><Text style={[styles.sub, { color: colors.mutedText }]}>Saved vehicles and visit history</Text></View>
-        <Pressable onPress={reset} style={[styles.add, { backgroundColor: colors.primary }]}><Text style={{ color: colors.onPrimary, fontWeight: '800' }}>＋ Add</Text></Pressable>
+        {canManage ? <Pressable onPress={reset} style={[styles.add, { backgroundColor: colors.primary }]}><Text style={{ color: colors.onPrimary, fontWeight: '800' }}>＋ Add</Text></Pressable> : null}
       </View>
 
       <TextInput value={search} onChangeText={setSearch} placeholder="Search registration, model or customer"
         placeholderTextColor={colors.mutedText} style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]} />
 
-      <View style={[styles.form, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      {canManage ? <View style={[styles.form, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.section, { color: colors.text }]}>{editing ? 'Edit vehicle' : 'Add vehicle'}</Text>
         <Text style={[styles.label, { color: colors.text }]}>Registration number (optional)</Text>
         <TextInput value={registration} onChangeText={setRegistration} autoCapitalize="characters" placeholder="HR06AB1234"
@@ -181,7 +182,7 @@ export default function VehiclesScreen() {
           </Pressable>
           {editing ? <Pressable onPress={reset} style={[styles.choice, { backgroundColor: colors.background, borderColor: colors.border }]}><Text style={{ color: colors.text }}>Cancel</Text></Pressable> : null}
         </View>
-      </View>
+      </View> : null}
 
       <Text style={[styles.section, { color: colors.text }]}>{visible.length} {visible.length === 1 ? 'vehicle' : 'vehicles'}</Text>
       {vehiclesQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
@@ -192,10 +193,10 @@ export default function VehiclesScreen() {
           <Text style={[styles.sub, { color: colors.mutedText }]}>{(v.vehicle_category ?? 'Vehicle').toUpperCase()} · {v.make_model || 'Model not added'}</Text>
           <Text style={[styles.sub, { color: colors.mutedText }]}>{customerName(v.customer_id)}</Text>
         </Pressable>
-        <View style={{ gap: 12, alignItems: 'flex-end' }}>
+        {canManage ? <View style={{ gap: 12, alignItems: 'flex-end' }}>
           <Pressable onPress={() => startEdit(v)}><Text style={{ color: colors.primary, fontWeight: '800' }}>Edit</Text></Pressable>
           <Pressable onPress={() => archive(v)}><Text style={{ color: colors.danger, fontWeight: '800' }}>Archive</Text></Pressable>
-        </View>
+        </View> : null}
         {editing?.id === v.id ? <View style={{ width: '100%', gap: 6 }}>
           <Text style={[styles.label, { color: colors.text }]}>Recent visits</Text>
           {historyQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
