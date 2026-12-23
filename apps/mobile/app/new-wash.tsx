@@ -145,7 +145,8 @@ export default function NewWashScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { backgroundColor: colors.background }]} refreshControl={<RefreshControl refreshing={(servicesQuery.isRefetching || categoryIconsQuery.isRefetching) && !servicesQuery.isPending} onRefresh={() => void Promise.all([servicesQuery.refetch(), categoryIconsQuery.refetch()])} tintColor={colors.primary} colors={[colors.primary]} />}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { backgroundColor: colors.background }]} refreshControl={<RefreshControl refreshing={(servicesQuery.isRefetching || categoryIconsQuery.isRefetching) && !servicesQuery.isPending} onRefresh={() => void Promise.all([servicesQuery.refetch(), categoryIconsQuery.refetch()])} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}>
         <View style={styles.navigationHeader}>
           <Pressable
             accessibilityRole="button"
