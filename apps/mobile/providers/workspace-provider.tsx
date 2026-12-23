@@ -125,6 +125,9 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
   const membershipsQuery = useQuery({
     queryKey: ['workspace-memberships', userId],
     enabled: isLoaded && Boolean(isSignedIn && userId),
+    // Detect membership removal even if the user stays inside the app.
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       if (!userId) return [];
 
