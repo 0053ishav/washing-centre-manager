@@ -14,7 +14,7 @@ export default function InvitationAcceptanceScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const { refresh, setActiveWorkspaceId } = useWorkspace();
@@ -23,6 +23,8 @@ export default function InvitationAcceptanceScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('Preparing your invitation…');
   const [failed, setFailed] = useState(false);
+  const [requiresAccountSwitch, setRequiresAccountSwitch] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const started = useRef(false);
 
   useEffect(() => {
@@ -39,9 +41,22 @@ export default function InvitationAcceptanceScreen() {
         body: { action: 'accept', token },
       });
       if (error || data?.error || !data?.workspaceId) {
+        let responseData: { code?: string; error?: string } | null = null;
+        try {
+          const response = (error as { context?: Response } | null)?.context;
+          if (response) responseData = await response.clone().json();
+        } catch {
+          // Keep the original SDK error if the response body is not JSON.
+        }
+        const errorCode = data?.code ?? responseData?.code;
+        const errorMessage = data?.error ?? responseData?.error ?? error?.message;
+        const accountMismatch = errorCode === 'INVITATION_EMAIL_MISMATCH' ||
+          /invitation.*email|email.*invitation|email address.*invitation/i.test(errorMessage ?? '');
         setFailed(true);
-        setMessage(data?.error || error?.message || 'This invitation could not be accepted.');
+        setRequiresAccountSwitch(accountMismatch);
+        setMessage(errorMessage || 'This invitation could not be accepted. Please try again or return to the app.');
         setBusy(false);
+        started.current = false;
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['workspace-memberships'] });
@@ -54,12 +69,33 @@ export default function InvitationAcceptanceScreen() {
       setFailed(true);
       setMessage(error instanceof Error ? error.message : 'This invitation could not be accepted.');
       setBusy(false);
+      started.current = false;
     });
-  }, [clearToken, isLoaded, isSignedIn, queryClient, refresh, router, setActiveWorkspaceId, supabase, token]);
+  }, [attempt, clearToken, isLoaded, isSignedIn, queryClient, refresh, router, setActiveWorkspaceId, supabase, token]);
 
   const signIn = async () => {
     if (token) await setToken(token);
     router.replace('/(auth)');
+  };
+
+  const switchAccount = async () => {
+    if (token) await setToken(token);
+    await signOut();
+    router.replace('/(auth)');
+  };
+
+  const returnToApp = async () => {
+    // Dismiss the persisted auto-open state. The invitation itself remains
+    // usable from the original email/link whenever the recipient is ready.
+    await clearToken();
+    router.replace('/(tabs)');
+  };
+
+  const retry = () => {
+    started.current = false;
+    setFailed(false);
+    setRequiresAccountSwitch(false);
+    setAttempt((value) => value + 1);
   };
 
   return (
@@ -77,9 +113,19 @@ export default function InvitationAcceptanceScreen() {
             <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Sign in or create account</Text>
           </Pressable>
         ) : null}
-        {failed ? (
-          <Pressable onPress={() => { started.current = false; setFailed(false); }} style={[styles.button, { borderColor: colors.border, borderWidth: 1 }]}>
+        {failed && requiresAccountSwitch ? (
+          <Pressable onPress={() => void switchAccount()} style={[styles.button, { backgroundColor: colors.primary }]}>
+            <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Switch account</Text>
+          </Pressable>
+        ) : null}
+        {failed && !requiresAccountSwitch ? (
+          <Pressable onPress={retry} style={[styles.button, { borderColor: colors.border, borderWidth: 1 }]}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>Try again</Text>
+          </Pressable>
+        ) : null}
+        {failed ? (
+          <Pressable onPress={() => void returnToApp()} style={[styles.button, { borderColor: colors.border, borderWidth: 1 }]}>
+            <Text style={{ color: colors.text, fontWeight: '800' }}>Back to app</Text>
           </Pressable>
         ) : null}
       </View>

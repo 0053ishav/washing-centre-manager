@@ -179,7 +179,14 @@ Deno.serve(async (request: Request) => {
         }
       }
       if (!acceptedWorkspaceId) {
-        return respond({ error: lastError ?? 'Sign in with the email address that received this invitation.' }, 403);
+        // A valid invitation opened by a different signed-in account is an expected
+        // user state, not a failed Edge Function request. Return a structured
+        // application error so the mobile client can explain how to switch accounts.
+        return respond({
+          success: false,
+          code: 'INVITATION_EMAIL_MISMATCH',
+          error: 'This invitation was sent to a different email address. Sign out of the current account, sign in with the invited email address, and open the invitation link again.',
+        });
       }
       return respond({ workspaceId: acceptedWorkspaceId });
     }
