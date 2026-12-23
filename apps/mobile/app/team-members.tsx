@@ -46,6 +46,7 @@ export default function TeamMembersScreen() {
   const [role, setRole] = useState<'manager' | 'viewer'>('manager');
   const [busy, setBusy] = useState(false);
   const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ['workspace-team', workspaceId],
@@ -100,7 +101,7 @@ export default function TeamMembersScreen() {
             '. Open this link in Washing Centre Manager: ' + data.invitationUrl,
         });
       } else {
-        Alert.alert('Invitation sent', 'An invitation email was sent to ' + (action === 'create' ? normalizedEmail : 'the invited member') + '.');
+        setSuccessMessage('An invitation email was sent to ' + (action === 'create' ? normalizedEmail : 'the invited member') + '.');
       }
       setModalVisible(false);
       setEmail('');
@@ -327,6 +328,31 @@ export default function TeamMembersScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <Modal
+        visible={Boolean(successMessage)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setSuccessMessage(null)}
+      >
+        <View style={styles.alertBackdrop}>
+          <View style={[styles.alertCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.alertIcon, { backgroundColor: colors.primary + '18' }]}>
+              <Text style={{ color: colors.primary, fontSize: 24, fontWeight: '900' }}>✓</Text>
+            </View>
+            <Text style={[styles.alertTitle, { color: colors.text }]}>Invitation sent</Text>
+            <Text style={[styles.alertMessage, { color: colors.mutedText }]}>{successMessage}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setSuccessMessage(null)}
+              style={[styles.alertButton, { backgroundColor: colors.primary }]}
+            >
+              <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -355,6 +381,12 @@ const styles = StyleSheet.create({
   primaryButton: { minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   secondaryButton: { minHeight: 44, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', padding: 12 },
+  alertBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  alertCard: { width: '100%', maxWidth: 360, borderWidth: 1, borderRadius: 20, padding: 22, alignItems: 'center', gap: 12 },
+  alertIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  alertTitle: { fontSize: 18, fontWeight: '900', textAlign: 'center' },
+  alertMessage: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
+  alertButton: { minHeight: 44, width: '100%', borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   modal: { width: '100%', maxHeight: '90%', flexShrink: 1, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
   modalScroll: { flexGrow: 0 },
   modalContent: { padding: 18, gap: 12 },
