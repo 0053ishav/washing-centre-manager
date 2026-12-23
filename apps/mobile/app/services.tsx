@@ -533,17 +533,17 @@ export default function ServicesScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 21, fontWeight: '800' },
-  container: { flexGrow: 1, padding: 20, gap: 12, paddingBottom: 36 },
+  title: { fontSize: 24, fontWeight: '800' },
+  container: { flexGrow: 1, padding: 16, gap: 12, paddingBottom: 36 },
   navigationHeader: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 2 },
   backButton: { width: 42, height: 42, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
-  headerTitle: { fontSize: 21, fontWeight: '800', flex: 1 },
+  headerTitle: { fontSize: 24, fontWeight: '800', flex: 1 },
   archiveLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   archiveIcon: { fontSize: 17, fontWeight: '800' },
   archiveLinkText: { fontSize: 12, fontWeight: '800' },
-  subtitle: { fontSize: 13, lineHeight: 19 },
-  form: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 9, marginTop: 6 },
+  subtitle: { fontSize: 11, lineHeight: 17 },
+  form: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 9, marginTop: 6 },
   label: { fontSize: 13, fontWeight: '800' },
   input: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
