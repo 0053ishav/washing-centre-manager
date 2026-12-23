@@ -50,10 +50,10 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 12 },
-  title: { fontSize: 26, fontWeight: '800', marginBottom: 12 },
-  sectionTitle: { fontSize: 17, fontWeight: '700' },
-  subtitle: { fontSize: 14, lineHeight: 21 },
+  container: { flex: 1, padding: 16, gap: 12 },
+  title: { fontSize: 24, fontWeight: '800', marginBottom: 8 },
+  sectionTitle: { fontSize: 15, fontWeight: '800' },
+  subtitle: { fontSize: 11, lineHeight: 17 },
   options: { borderWidth: 1, borderRadius: 12, overflow: 'hidden', marginTop: 8 },
   option: { minHeight: 76, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   optionCopy: { flex: 1, gap: 4 },
