@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import styles from "./invitation.module.css";
 
@@ -20,7 +21,31 @@ function BrandMark() {
   );
 }
 
-export default async function InvitationPage({
+export default function InvitationPage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className={styles.page}>
+          <section className={styles.content}>
+            <div className={styles.card} aria-live="polite">
+              <p className={styles.eyebrow}>WASHING CENTRE MANAGER</p>
+              <h1 id="invitation-title">Opening your<br /><em>invitation…</em></h1>
+              <p className={styles.description}>Please wait while we check your invitation link.</p>
+            </div>
+          </section>
+        </main>
+      }
+    >
+      <InvitationContent params={params} />
+    </Suspense>
+  );
+}
+
+async function InvitationContent({
   params,
 }: {
   params: Promise<{ token: string }>;
