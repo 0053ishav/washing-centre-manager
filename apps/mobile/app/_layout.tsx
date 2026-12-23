@@ -14,7 +14,7 @@ import {
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { AppState, ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppThemeProvider, useAppTheme } from '@/theme';
@@ -36,6 +36,8 @@ const queryClient = new QueryClient({
       retry: 1,
       staleTime: 30_000,
       refetchOnWindowFocus: false,
+      refetchOnReconnect: true,
+      refetchOnMount: true,
     },
   },
 });
@@ -87,12 +89,27 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const { colorScheme, colors, isReady } = useAppTheme();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const { isLoading: workspaceLoading, memberships, error: workspaceError } = useWorkspace();
+  const { isLoading: workspaceLoading, memberships, error: workspaceError, refresh: refreshMemberships } = useWorkspace();
+  const queryClient = useQueryClient();
   const { token: pendingInviteToken, isReady: pendingInviteReady, setToken: setPendingInviteToken } = usePendingInvitation();
   const routeParams = useLocalSearchParams<{ token?: string }>();
   const segments = useSegments();
   const router = useRouter();
   const firstSegment = segments[0] as string | undefined;
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+
+      // Revalidate access before refreshing workspace-scoped data.
+      void (async () => {
+        await refreshMemberships();
+        await queryClient.invalidateQueries();
+      })();
+    });
+
+    return () => subscription.remove();
+  }, [queryClient, refreshMemberships]);
 
   useEffect(() => {
     if (firstSegment === 'invite' && typeof routeParams.token === 'string' && routeParams.token) {
