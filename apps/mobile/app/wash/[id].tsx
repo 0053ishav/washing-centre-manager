@@ -114,6 +114,11 @@ export default function WashDetailsScreen() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [reversingPaymentId, setReversingPaymentId] = useState<string | null>(null);
   const [reversalReason, setReversalReason] = useState('');
+  const [editingWash, setEditingWash] = useState(false);
+  const [editServiceName, setEditServiceName] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+
 
   const query = useQuery({
     queryKey: ['wash-detail', workspaceId, id],
@@ -225,6 +230,24 @@ export default function WashDetailsScreen() {
     onError: (error) => setPaymentError(error instanceof Error ? error.message : 'Could not record payment. Please try again.'),
   });
 
+
+  const editWashMutation = useMutation({
+    mutationFn: async () => {
+      if (!workspaceId || !id || !details) throw new Error('Wash record is unavailable.');
+      const serviceName = editServiceName.trim();
+      const price = Number(editPrice);
+      if (!serviceName) throw new Error('Service name cannot be empty.');
+      if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid wash amount.');
+      if (price + 0.001 < paidTotal) throw new Error('Wash amount cannot be lower than payments already recorded.');
+      const { error } = await supabase.from('wash_records').update({
+        service_name: serviceName, price, notes: editNotes.trim() || null,
+      }).eq('id', id).eq('workspace_id', workspaceId);
+      if (error) throw error;
+    },
+    onSuccess: async () => { setEditingWash(false); await invalidateWashData(); },
+    onError: error => Alert.alert('Could not update wash', error instanceof Error ? error.message : 'Please try again.'),
+  });
+
   const reversalMutation = useMutation({
     mutationFn: async () => {
       if (!reversingPaymentId || !reversalReason.trim()) throw new Error('Enter a reason for this reversal.');
@@ -249,6 +272,53 @@ export default function WashDetailsScreen() {
   const outstanding = Math.max(washPrice - paidTotal, 0);
   const paidPercent = washPrice > 0 ? Math.min((paidTotal / washPrice) * 100, 100) : 0;
 
+
+  const receiptText = () => {
+    if (!details) return '';
+    return [
+      'WASH RECEIPT', 'Customer: ' + (details.customer?.name ?? 'Walk-in'),
+      details.customer?.phone ? 'Phone: ' + details.customer.phone : null,
+      'Service: ' + details.wash.service_name,
+      'Vehicle: ' + (details.vehicle?.registration_number || label(details.wash.vehicle_category)),
+      'Date: ' + formatDate(details.wash.created_at), 'Amount: ' + money(washPrice),
+      'Paid: ' + money(paidTotal), 'Balance: ' + money(outstanding),
+      'Status: ' + statusLabels[details.wash.status],
+      details.wash.notes ? 'Notes: ' + details.wash.notes : null,
+    ].filter(Boolean).join('\n');
+  };
+  const shareReceipt = () => { if (details) void Share.share({ title: 'Wash receipt', message: receiptText() }); };
+  const exportWash = (format: 'txt' | 'csv') => {
+    if (!details) return;
+    if (format === 'txt') {
+      const history = payments.length ? payments.map(p => [formatDate(p.created_at), methodLabels[p.payment_method], money(Number(p.amount)), p.reversed_at ? 'Reversed: ' + (p.reversal_reason || '') : 'Recorded'].join(' · ')).join('\n') : 'No payments recorded.';
+      void Share.share({ title: 'Wash details · TXT', message: receiptText() + '\n\nPAYMENT HISTORY\n' + history });
+      return;
+    }
+    const cell = (value: string | number | null | undefined) => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+    const rows: (string | number | null)[][] = [
+      ['Record type','Field','Value'], ['Wash','Wash ID',details.wash.id],
+      ['Wash','Customer',details.customer?.name ?? 'Walk-in'], ['Wash','Phone',details.customer?.phone ?? ''],
+      ['Wash','Service',details.wash.service_name], ['Wash','Vehicle registration',details.vehicle?.registration_number ?? ''],
+      ['Wash','Vehicle category',details.wash.vehicle_category], ['Wash','Date',formatDate(details.wash.created_at)],
+      ['Wash','Status',statusLabels[details.wash.status]], ['Wash','Amount',washPrice],
+      ['Wash','Paid',paidTotal], ['Wash','Balance',outstanding], ['Wash','Notes',details.wash.notes],
+      ...payments.map(p => ['Payment',formatDate(p.created_at) + ' · ' + methodLabels[p.payment_method] + (p.reversed_at ? ' · Reversed' : ''),Number(p.amount)] as (string | number | null)[]),
+    ];
+    void Share.share({ title: 'Wash details · CSV', message: rows.map(row => row.map(cell).join(',')).join('\n') });
+  };
+  const showExportOptions = () => Alert.alert('Export wash details', 'Choose a format to share.', [
+    { text: 'CSV spreadsheet', onPress: () => exportWash('csv') },
+    { text: 'Text document', onPress: () => exportWash('txt') },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+  const openEditWash = () => {
+    if (!details) return;
+    setEditServiceName(details.wash.service_name);
+    setEditPrice(String(details.wash.price));
+    setEditNotes(details.wash.notes ?? '');
+    setEditingWash(true);
+  };
+
   const confirmCancel = () => {
     Alert.alert('Cancel this wash?', 'This wash will remain in your history, but it will no longer count as an active job.', [
       { text: 'Keep wash', style: 'cancel' },
@@ -272,23 +342,17 @@ export default function WashDetailsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.text }]}>Wash details</Text>
             {details ? <Text style={[styles.headerSubtitle, { color: colors.mutedText }]}>{formatDate(details.wash.created_at)}</Text> : null}
-            {details ? <Pressable onPress={() => {
-              const receipt = [
-                'WASH RECEIPT',
-                details.customer?.name ? 'Customer: ' + details.customer.name : 'Customer: Walk-in',
-                'Service: ' + details.wash.service_name,
-                'Vehicle: ' + (details.vehicle?.registration_number || label(details.wash.vehicle_category)),
-                'Date: ' + formatDate(details.wash.created_at),
-                'Amount: ' + money(washPrice),
-                'Paid: ' + money(paidTotal),
-                'Balance: ' + money(outstanding),
-                'Status: ' + statusLabels[details.wash.status],
-              ].join('\n');
-              void Share.share({ message: receipt });
-            }} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Share receipt</Text>
-            </Pressable> : null}
           </View>
+          {details ? <View style={styles.headerActions}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share wash receipt" onPress={shareReceipt}
+              style={[styles.iconButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={{ color: colors.primary, fontSize: 19, fontWeight: '800' }}>↗</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Export wash details" onPress={showExportOptions}
+              style={[styles.exportButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>Export</Text>
+            </Pressable>
+          </View> : null}
         </View>
 
         {query.isPending ? <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /></View> : null}
@@ -443,7 +507,29 @@ export default function WashDetailsScreen() {
             </View>
 
             <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash information</Text>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash information</Text>
+                {canManage ? <Pressable accessibilityRole="button" accessibilityLabel="Edit wash details" onPress={editingWash ? () => setEditingWash(false) : openEditWash}
+                  style={[styles.iconButton, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <Text style={{ color: colors.primary, fontSize: 17, fontWeight: '800' }}>{editingWash ? '×' : '✎'}</Text>
+                </Pressable> : null}
+              </View>
+              {editingWash ? <View style={[styles.paymentForm, { borderColor: colors.border, backgroundColor: colors.background }]}>
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Service name</Text>
+                <TextInput value={editServiceName} onChangeText={setEditServiceName} placeholder="Service name" placeholderTextColor={colors.mutedText}
+                  style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Wash amount (₹)</Text>
+                <TextInput value={editPrice} onChangeText={setEditPrice} keyboardType="decimal-pad" placeholder="Amount" placeholderTextColor={colors.mutedText}
+                  style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Notes</Text>
+                <TextInput value={editNotes} onChangeText={setEditNotes} multiline textAlignVertical="top" placeholder="Optional notes" placeholderTextColor={colors.mutedText}
+                  style={[styles.input, { minHeight: 84, paddingTop: 11, color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
+                <Text style={[styles.muted, { color: colors.mutedText }]}>Wash amount cannot be reduced below payments already recorded.</Text>
+                <Pressable disabled={editWashMutation.isPending} onPress={() => editWashMutation.mutate()}
+                  style={[styles.primaryButton, { backgroundColor: colors.primary, opacity: editWashMutation.isPending ? 0.6 : 1 }]}>
+                  {editWashMutation.isPending ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Save changes</Text>}
+                </Pressable>
+              </View> : null}
               <InfoLine label="Recorded" value={formatDate(details.wash.created_at)} colors={colors} />
               {details.wash.completed_at ? <InfoLine label="Completed" value={formatDate(details.wash.completed_at)} colors={colors} /> : null}
               <InfoLine label="Service" value={details.wash.service_name} colors={colors} />
@@ -511,6 +597,9 @@ const styles = StyleSheet.create({
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -4 },
   headerTitle: { fontSize: 21, fontWeight: '800' },
   headerSubtitle: { fontSize: 11, marginTop: 3 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  iconButton: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  exportButton: { minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   loading: { paddingVertical: 45 },
   messageCard: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
   statusCard: { borderWidth: 1, borderRadius: 16, padding: 15, gap: 15 },
