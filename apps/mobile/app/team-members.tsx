@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -269,41 +269,63 @@ export default function TeamMembersScreen() {
         })}
       </ScrollView>
 
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { if (!busy) setModalVisible(false); }}>
-        <View style={styles.modalBackdrop}>
+      <Modal visible={modalVisible} transparent animationType="slide" statusBarTranslucent onRequestClose={() => { if (!busy) setModalVisible(false); }}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={0}
+        >
+          <Pressable
+            accessibilityLabel="Dismiss keyboard"
+            accessible={false}
+            onPress={Keyboard.dismiss}
+            style={StyleSheet.absoluteFill}
+          />
           <View style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Invite a member</Text>
-              <Pressable disabled={busy} onPress={() => setModalVisible(false)}><Text style={{ color: colors.mutedText, fontSize: 25 }}>×</Text></Pressable>
-            </View>
-            <Text style={[styles.fieldLabel, { color: colors.text }]}>EMAIL ADDRESS</Text>
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="person@example.com"
-              placeholderTextColor={colors.mutedText}
-              style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]}
-            />
-            <Text style={[styles.fieldLabel, { color: colors.text }]}>WORKSPACE ROLE</Text>
-            <View style={styles.roleOptions}>
-              {(['manager', 'viewer'] as const).map((item) => (
-                <Pressable key={item} onPress={() => setRole(item)} style={[styles.roleOption, { backgroundColor: role === item ? colors.primary + '18' : colors.background, borderColor: role === item ? colors.primary : colors.border }]}>
-                  <Text style={{ color: role === item ? colors.primary : colors.text, fontWeight: '800', fontSize: 12 }}>{item === 'manager' ? 'Manager' : 'Viewer'}</Text>
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalContent}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.modalHeader}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>Invite a member</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close invitation dialog" disabled={busy} onPress={() => { Keyboard.dismiss(); setModalVisible(false); }}>
+                  <Text style={{ color: colors.mutedText, fontSize: 25 }}>×</Text>
                 </Pressable>
-              ))}
-            </View>
-            <Text style={[styles.subtitle, { color: colors.mutedText }]}>The invitation expires in 7 days. The invited person must verify and sign in with this email address.</Text>
-            <Pressable disabled={busy} onPress={() => void runInvitationAction('create', 'email')} style={[styles.primaryButton, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}>
-              {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Send email invitation</Text>}
-            </Pressable>
-            <Pressable disabled={busy} onPress={() => void runInvitationAction('create', 'whatsapp')} style={[styles.secondaryButton, { borderColor: colors.border, opacity: busy ? 0.6 : 1 }]}>
-              <Text style={{ color: colors.text, fontWeight: '800' }}>Create WhatsApp share link</Text>
-            </Pressable>
+              </View>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>EMAIL ADDRESS</Text>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                returnKeyType="done"
+                value={email}
+                onChangeText={setEmail}
+                onSubmitEditing={Keyboard.dismiss}
+                placeholder="person@example.com"
+                placeholderTextColor={colors.mutedText}
+                style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]}
+              />
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>WORKSPACE ROLE</Text>
+              <View style={styles.roleOptions}>
+                {(['manager', 'viewer'] as const).map((item) => (
+                  <Pressable key={item} onPress={() => { Keyboard.dismiss(); setRole(item); }} style={[styles.roleOption, { backgroundColor: role === item ? colors.primary + '18' : colors.background, borderColor: role === item ? colors.primary : colors.border }]}>
+                    <Text style={{ color: role === item ? colors.primary : colors.text, fontWeight: '800', fontSize: 12 }}>{item === 'manager' ? 'Manager' : 'Viewer'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={[styles.subtitle, { color: colors.mutedText }]}>The invitation expires in 7 days. The invited person must verify and sign in with this email address.</Text>
+              <Pressable disabled={busy} onPress={() => void runInvitationAction('create', 'email')} style={[styles.primaryButton, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}>
+                {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Send email invitation</Text>}
+              </Pressable>
+              <Pressable disabled={busy} onPress={() => void runInvitationAction('create', 'whatsapp')} style={[styles.secondaryButton, { borderColor: colors.border, opacity: busy ? 0.6 : 1 }]}>
+                <Text style={{ color: colors.text, fontWeight: '800' }}>Create WhatsApp share link</Text>
+              </Pressable>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -333,7 +355,9 @@ const styles = StyleSheet.create({
   primaryButton: { minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   secondaryButton: { minHeight: 44, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', padding: 12 },
-  modal: { borderWidth: 1, borderRadius: 18, padding: 18, gap: 12 },
+  modal: { width: '100%', maxHeight: '90%', flexShrink: 1, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
+  modalScroll: { flexGrow: 0 },
+  modalContent: { padding: 18, gap: 12 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   modalTitle: { fontSize: 18, fontWeight: '900' },
   fieldLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
