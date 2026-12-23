@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
@@ -14,6 +14,7 @@ export default function WorkspaceDetailsScreen() {
   const { colors } = useAppTheme();
   const [name, setName] = useState(activeMembership?.workspace.name ?? '');
   const [isSaving, setIsSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const isOwner = activeMembership?.role === 'owner';
   const workspace = activeMembership?.workspace;
@@ -21,6 +22,11 @@ export default function WorkspaceDetailsScreen() {
   useEffect(() => {
     setName(workspace?.name ?? '');
   }, [workspace?.id, workspace?.name]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await refresh(); } finally { setRefreshing(false); }
+  };
 
   const save = async () => {
     const nextName = name.trim();
@@ -66,7 +72,7 @@ export default function WorkspaceDetailsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.primary} colors={[colors.primary]} />}>
         <View style={styles.navigationHeader}>
           <Pressable
             accessibilityRole="button"
