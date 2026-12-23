@@ -248,6 +248,9 @@ export default function CustomersScreen() {
             </Pressable>
 {canManage ? (
               <View style={styles.actions}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`View ${customer.name} history`} hitSlop={7} onPress={() => router.push({ pathname: '/customer/[id]', params: { id: customer.id } })}>
+                  <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>History</Text>
+                </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${customer.name}`} hitSlop={7} onPress={() => openEdit(customer)}>
                   <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Edit</Text>
                 </Pressable>
