@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -15,6 +16,7 @@ type Customer = {
 };
 
 export default function CustomersScreen() {
+  const router = useRouter();
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const { activeMembership } = useWorkspace();
