@@ -180,7 +180,8 @@ export default function CustomersScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
-        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]} />}
+        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPending} onRefresh={() => void query.refetch()} tintColor={colors.primary} colors={[colors.primary]}
+            progressBackgroundColor={colors.surface} />}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.container, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 24) + 18 }]}
       >
