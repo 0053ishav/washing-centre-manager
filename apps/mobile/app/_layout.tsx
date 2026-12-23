@@ -104,7 +104,9 @@ function RootLayoutNav() {
       // Revalidate access before refreshing workspace-scoped data.
       void (async () => {
         await refreshMemberships();
-        await queryClient.invalidateQueries();
+        await queryClient.invalidateQueries({
+          predicate: (query) => query.queryKey[0] !== 'workspace-memberships',
+        });
       })();
     });
 
