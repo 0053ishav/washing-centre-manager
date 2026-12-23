@@ -171,6 +171,7 @@ export default function HomeScreen() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['home-dashboard', workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ['wash-history', workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ['financial-data', workspaceId] }),
       ]);
     },
     onError: (error) => Alert.alert('Could not complete wash', error instanceof Error ? error.message : 'Please try again.'),
