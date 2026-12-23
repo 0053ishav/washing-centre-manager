@@ -8,8 +8,10 @@ export const metadata: Metadata = {
     "Learn how to request deletion of your Washing Centre Manager account and associated personal information.",
 };
 
-const requestEmail =
-  "mailto:delete-account@wash.ishav.space?subject=Request%20to%20delete%20my%20Washing%20Centre%20Manager%20account";
+const deleteAccountEmail = process.env.DELETE_ACCOUNT_EMAIL;
+const requestEmail = deleteAccountEmail
+  ? `mailto:${deleteAccountEmail}?subject=Request%20to%20delete%20my%20Washing%20Centre%20Manager%20account`
+  : undefined;
 
 export default function DeleteAccountPage() {
   return (
@@ -42,7 +44,7 @@ export default function DeleteAccountPage() {
           <h2>How to request deletion</h2>
           <ol>
             <li>
-              Send an email to <a href={requestEmail}>delete-account@wash.ishav.space</a>
+              Send an email to {requestEmail ? <a href={requestEmail}>{deleteAccountEmail}</a> : "our account deletion support email"}
               from the email address registered with your Washing Centre Manager account.
             </li>
             <li>
@@ -59,9 +61,11 @@ export default function DeleteAccountPage() {
           </ol>
 
           <p>
-            <a className="button button-dark" href={requestEmail}>
-              Email an account deletion request <span aria-hidden="true">↗</span>
-            </a>
+            {requestEmail ? (
+              <a className="button button-dark" href={requestEmail}>
+                Email an account deletion request <span aria-hidden="true">↗</span>
+              </a>
+            ) : null}
           </p>
 
           <h2>What happens after you submit a request</h2>
@@ -91,7 +95,7 @@ export default function DeleteAccountPage() {
           <h2>Need help?</h2>
           <p>
             If you have questions about an account deletion request, contact
-            <a href={requestEmail}> delete-account@wash.ishav.space</a>. For
+            {requestEmail ? <a href={requestEmail}>{deleteAccountEmail}</a> : "our account deletion support email"}. For
             more information about how information is handled, read our{" "}
             <Link href="/privacy-policy">Privacy Policy</Link>.
           </p>
