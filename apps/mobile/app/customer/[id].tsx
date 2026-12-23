@@ -38,7 +38,9 @@ export default function CustomerHistoryScreen() {
         if (error) throw error;
         linked = data ?? [];
       }
-      const byId = new Map([...(directResult.data ?? []), ...linked].map(w => [w.id, w]));
+      const byId = new Map<string, NonNullable<typeof directResult.data>[number]>();
+      for (const wash of directResult.data ?? []) byId.set(wash.id, wash);
+      for (const wash of linked) byId.set(wash.id, wash);
       const washes = Array.from(byId.values()).sort((a,b) => new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
       return { customer: customerResult.data, vehicles, washes };
     },
