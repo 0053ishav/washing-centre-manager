@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useWorkspace, type WorkspaceRole } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
+import { AppAlert, type AppAlertConfig } from '@/components/AppAlert';
 
 type MemberRow = {
   id: string;
@@ -46,7 +47,7 @@ export default function TeamMembersScreen() {
   const [role, setRole] = useState<'manager' | 'viewer'>('manager');
   const [busy, setBusy] = useState(false);
   const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [alert, setAlert] = useState<AppAlertConfig | null>(null);
 
   const query = useQuery({
     queryKey: ['workspace-team', workspaceId],
@@ -80,7 +81,7 @@ export default function TeamMembersScreen() {
     if (!workspaceId || busy) return;
     const normalizedEmail = email.trim().toLowerCase();
     if (action === 'create' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      Alert.alert('Check email address', 'Enter a valid email address for the person you want to invite.');
+      setAlert({ title: 'Check email address', message: 'Enter a valid email address for the person you want to invite.', variant: 'warning' });
       return;
     }
     setBusy(true);
@@ -101,13 +102,13 @@ export default function TeamMembersScreen() {
             '. Open this link in Washing Centre Manager: ' + data.invitationUrl,
         });
       } else {
-        setSuccessMessage('An invitation email was sent to ' + (action === 'create' ? normalizedEmail : 'the invited member') + '.');
+        setAlert({ title: 'Invitation sent', message: 'An invitation email was sent to ' + (action === 'create' ? normalizedEmail : 'the invited member') + '.', variant: 'success' });
       }
       setModalVisible(false);
       setEmail('');
       await queryClient.invalidateQueries({ queryKey: ['workspace-team', workspaceId] });
     } catch (error) {
-      Alert.alert('Could not process invitation', error instanceof Error ? error.message : 'Please try again.');
+      setAlert({ title: 'Could not process invitation', message: error instanceof Error ? error.message : 'Please try again.', variant: 'error' });
     } finally {
       setBusy(false);
       setBusyInvitationId(null);
@@ -115,38 +116,48 @@ export default function TeamMembersScreen() {
   }
 
   function confirmRevoke(invitation: InvitationRow) {
-    Alert.alert('Revoke invitation?', 'The invitation sent to ' + invitation.email + ' will stop working.', [
-      { text: 'Keep invitation', style: 'cancel' },
-      {
-        text: 'Revoke',
-        style: 'destructive',
-        onPress: () => void (async () => {
-          setBusyInvitationId(invitation.id);
-          const { error } = await supabase.functions.invoke('workspace-invitations', {
-            body: { action: 'revoke', invitationId: invitation.id },
-          });
-          setBusyInvitationId(null);
-          if (error) Alert.alert('Could not revoke invitation', error.message);
-          else await queryClient.invalidateQueries({ queryKey: ['workspace-team', workspaceId] });
-        })(),
-      },
-    ]);
+    setAlert({
+      title: 'Revoke invitation?',
+      message: 'The invitation sent to ' + invitation.email + ' will stop working.',
+      variant: 'warning',
+      buttons: [
+        { text: 'Keep invitation', style: 'cancel' },
+        {
+          text: 'Revoke',
+          style: 'destructive',
+          onPress: () => void (async () => {
+            setBusyInvitationId(invitation.id);
+            const { error } = await supabase.functions.invoke('workspace-invitations', {
+              body: { action: 'revoke', invitationId: invitation.id },
+            });
+            setBusyInvitationId(null);
+            if (error) setAlert({ title: 'Could not revoke invitation', message: error.message, variant: 'error' });
+            else await queryClient.invalidateQueries({ queryKey: ['workspace-team', workspaceId] });
+          })(),
+        },
+      ],
+    });
   }
 
   function confirmRemove(member: MemberRow) {
     const label = member.profile?.display_name || member.profile?.email || 'this member';
-    Alert.alert('Remove team member?', label + ' will immediately lose access to this workspace. Historical business records will remain.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove member',
-        style: 'destructive',
-        onPress: () => void (async () => {
-          const { error } = await supabase.rpc('remove_workspace_member', { p_membership_id: member.id });
-          if (error) Alert.alert('Could not remove member', error.message);
-          else await queryClient.invalidateQueries({ queryKey: ['workspace-team', workspaceId] });
-        })(),
-      },
-    ]);
+    setAlert({
+      title: 'Remove team member?',
+      message: label + ' will immediately lose access to this workspace. Historical business records will remain.',
+      variant: 'warning',
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove member',
+          style: 'destructive',
+          onPress: () => void (async () => {
+            const { error } = await supabase.rpc('remove_workspace_member', { p_membership_id: member.id });
+            if (error) setAlert({ title: 'Could not remove member', message: error.message, variant: 'error' });
+            else await queryClient.invalidateQueries({ queryKey: ['workspace-team', workspaceId] });
+          })(),
+        },
+      ],
+    });
   }
 
   if (!isOwner) {
@@ -329,30 +340,7 @@ export default function TeamMembersScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      <Modal
-        visible={Boolean(successMessage)}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setSuccessMessage(null)}
-      >
-        <View style={styles.alertBackdrop}>
-          <View style={[styles.alertCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.alertIcon, { backgroundColor: colors.primary + '18' }]}>
-              <Text style={{ color: colors.primary, fontSize: 24, fontWeight: '900' }}>✓</Text>
-            </View>
-            <Text style={[styles.alertTitle, { color: colors.text }]}>Invitation sent</Text>
-            <Text style={[styles.alertMessage, { color: colors.mutedText }]}>{successMessage}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setSuccessMessage(null)}
-              style={[styles.alertButton, { backgroundColor: colors.primary }]}
-            >
-              <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Done</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <AppAlert alert={alert} onDismiss={() => setAlert(null)} />
     </SafeAreaView>
   );
 }
@@ -381,12 +369,6 @@ const styles = StyleSheet.create({
   primaryButton: { minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   secondaryButton: { minHeight: 44, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', padding: 12 },
-  alertBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  alertCard: { width: '100%', maxWidth: 360, borderWidth: 1, borderRadius: 20, padding: 22, alignItems: 'center', gap: 12 },
-  alertIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  alertTitle: { fontSize: 18, fontWeight: '900', textAlign: 'center' },
-  alertMessage: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  alertButton: { minHeight: 44, width: '100%', borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   modal: { width: '100%', maxHeight: '90%', flexShrink: 1, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
   modalScroll: { flexGrow: 0 },
   modalContent: { padding: 18, gap: 12 },
