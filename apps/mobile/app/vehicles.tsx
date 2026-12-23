@@ -55,6 +55,16 @@ export default function VehiclesScreen() {
       return (data ?? []) as Customer[];
     },
   });
+  const categoriesQuery = useQuery({
+    queryKey: ['workspace-vehicle-category-icons', workspaceId],
+    enabled: Boolean(workspaceId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workspace_vehicle_categories')
+        .select('category_key').eq('workspace_id', workspaceId!);
+      if (error) throw error;
+      return [...new Set(['car', 'bike', 'other', ...(data ?? []).map(item => item.category_key)])];
+    },
+  });
   const historyQuery = useQuery({
     queryKey: ['vehicle-history', workspaceId, editing?.id],
     enabled: Boolean(workspaceId && editing?.id),
@@ -148,7 +158,7 @@ export default function VehiclesScreen() {
         <TextInput value={registration} onChangeText={setRegistration} autoCapitalize="characters" placeholder="HR06AB1234"
           placeholderTextColor={colors.mutedText} style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]} />
         <Text style={[styles.label, { color: colors.text }]}>Vehicle category</Text>
-        <View style={styles.choices}>{['car', 'bike', 'other'].map(v => <Pressable key={v} onPress={() => setCategory(v)}
+        <View style={styles.choices}>{(categoriesQuery.data ?? ['car', 'bike', 'other']).map(v => <Pressable key={v} onPress={() => setCategory(v)}
           style={[styles.choice, { backgroundColor: category === v ? colors.primary : colors.background, borderColor: colors.border }]}>
           <Text style={{ color: category === v ? colors.onPrimary : colors.text, fontWeight: '700' }}>{v[0].toUpperCase()+v.slice(1)}</Text></Pressable>)}</View>
         <Text style={[styles.label, { color: colors.text }]}>Make / model</Text>
