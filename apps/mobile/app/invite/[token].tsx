@@ -14,7 +14,7 @@ export default function InvitationAcceptanceScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
   const supabase = useSupabase();
   const queryClient = useQueryClient();
   const { refresh, setActiveWorkspaceId } = useWorkspace();
@@ -78,6 +78,12 @@ export default function InvitationAcceptanceScreen() {
     router.replace('/(auth)');
   };
 
+  const switchAccount = async () => {
+    if (token) await setToken(token);
+    await signOut();
+    router.replace('/(auth)');
+  };
+
   const returnToApp = async () => {
     // Dismiss the persisted auto-open state. The invitation itself remains
     // usable from the original email/link whenever the recipient is ready.
@@ -105,6 +111,11 @@ export default function InvitationAcceptanceScreen() {
         {isLoaded && !isSignedIn ? (
           <Pressable onPress={() => void signIn()} style={[styles.button, { backgroundColor: colors.primary }]}>
             <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Sign in or create account</Text>
+          </Pressable>
+        ) : null}
+        {failed && requiresAccountSwitch ? (
+          <Pressable onPress={() => void switchAccount()} style={[styles.button, { backgroundColor: colors.primary }]}>
+            <Text style={{ color: colors.onPrimary, fontWeight: '900' }}>Switch account</Text>
           </Pressable>
         ) : null}
         {failed && !requiresAccountSwitch ? (
