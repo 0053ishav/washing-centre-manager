@@ -424,7 +424,7 @@ export default function WashDetailsScreen() {
           {details ? <View style={styles.headerActions}>
             <Pressable accessibilityRole="button" accessibilityLabel="Share wash receipt" onPress={shareReceipt}
               style={[styles.iconButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <SymbolView name="square.and.arrow.up" size={20} tintColor={colors.primary} />
+              <SymbolView name={{ ios: "square.and.arrow.up", android: "share", web: "share" }} size={20} tintColor={colors.primary} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Export wash details" onPress={showExportOptions}
               style={[styles.exportButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -667,7 +667,7 @@ export default function WashDetailsScreen() {
           <View style={[styles.exportModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.exportModalHeader}>
               <View style={[styles.exportModalIcon, { backgroundColor: colors.primary + '18' }]}>
-                <SymbolView name="square.and.arrow.down" size={22} tintColor={colors.primary} />
+                <SymbolView name={{ ios: "square.and.arrow.down", android: "download" }} size={22} tintColor={colors.primary} />
               </View>
               <Pressable
                 accessibilityRole="button"
