@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "How Washing Centre Manager collects, uses, and protects information." };
+export const metadata: Metadata = { alternates: { canonical: "/privacy-policy" }, title: "Privacy Policy", description: "How Washing Centre Manager collects, uses, and protects information." };
 
 export default function PrivacyPage() {
   return <><header className="site-header"><Link className="brand" href="/"><span className="brand-mark"><span/><span/><span/></span><span>Washing Centre <b>Manager</b></span></Link><nav><Link href="/">Home</Link><Link href="/terms-of-service">Terms</Link></nav><Link className="header-cta" href="/">Back to home ↗</Link></header><main className="legal-page"><article className="legal-wrap"><div className="eyebrow">LEGAL</div><h1>Privacy policy</h1><p className="legal-updated">Last updated: 21 December 2026</p><div className="legal-notice"><b>Publication checklist:</b> This draft contains business contact placeholders. Replace them with the legal operator&apos;s verified details and confirm the practices described here before publishing.</div>
