@@ -1,14 +1,21 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAppTheme } from '@/theme';
 
 export default function WorkspaceScreen() {
-  const { memberships, activeMembership, setActiveWorkspaceId } = useWorkspace();
+  const { memberships, activeMembership, setActiveWorkspaceId, refresh } = useWorkspace();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await refresh(); } finally { setRefreshing(false); }
+  };
   const { colors } = useAppTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.primary} colors={[colors.primary]} />}>
       <Text style={[styles.title, { color: colors.text }]}>Your workspaces</Text>
       <Text style={[styles.subtitle, { color: colors.mutedText }]}>
         Switch between the workspaces you belong to.
@@ -43,7 +50,7 @@ export default function WorkspaceScreen() {
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
