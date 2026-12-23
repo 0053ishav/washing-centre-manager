@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -115,6 +117,7 @@ export default function WashDetailsScreen() {
   const [reversingPaymentId, setReversingPaymentId] = useState<string | null>(null);
   const [reversalReason, setReversalReason] = useState('');
   const [editingWash, setEditingWash] = useState(false);
+  const [exportModalVisible, setExportModalVisible] = useState(false);
   const [editServiceName, setEditServiceName] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editNotes, setEditNotes] = useState('');
@@ -306,11 +309,7 @@ export default function WashDetailsScreen() {
     ];
     void Share.share({ title: 'Wash details · CSV', message: rows.map(row => row.map(cell).join(',')).join('\n') });
   };
-  const showExportOptions = () => Alert.alert('Export wash details', 'Choose a format to share.', [
-    { text: 'CSV spreadsheet', onPress: () => exportWash('csv') },
-    { text: 'Text document', onPress: () => exportWash('txt') },
-    { text: 'Cancel', style: 'cancel' },
-  ]);
+  const showExportOptions = () => setExportModalVisible(true);
   const openEditWash = () => {
     if (!details) return;
     setEditServiceName(details.wash.service_name);
@@ -346,7 +345,7 @@ export default function WashDetailsScreen() {
           {details ? <View style={styles.headerActions}>
             <Pressable accessibilityRole="button" accessibilityLabel="Share wash receipt" onPress={shareReceipt}
               style={[styles.iconButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={{ color: colors.primary, fontSize: 19, fontWeight: '800' }}>↗</Text>
+              <SymbolView name="square.and.arrow.up" size={20} tintColor={colors.primary} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Export wash details" onPress={showExportOptions}
               style={[styles.exportButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -577,6 +576,70 @@ export default function WashDetailsScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      <Modal
+        visible={exportModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setExportModalVisible(false)}
+      >
+        <View style={styles.exportOverlay}>
+          <View style={[styles.exportModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.exportModalHeader}>
+              <View style={[styles.exportModalIcon, { backgroundColor: colors.primary + '18' }]}>
+                <SymbolView name="square.and.arrow.down" size={22} tintColor={colors.primary} />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close export options"
+                onPress={() => setExportModalVisible(false)}
+                hitSlop={10}
+                style={styles.exportClose}
+              >
+                <Text style={{ color: colors.mutedText, fontSize: 23, lineHeight: 25 }}>×</Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.exportTitle, { color: colors.text }]}>Export wash details</Text>
+            <Text style={[styles.exportSubtitle, { color: colors.mutedText }]}>Choose a format to share this wash record.</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => { setExportModalVisible(false); exportWash('csv'); }}
+              style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
+            >
+              <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
+                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '900' }}>CSV</Text>
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={[styles.exportOptionTitle, { color: colors.text }]}>Spreadsheet</Text>
+                <Text style={[styles.exportOptionDescription, { color: colors.mutedText }]}>Wash details and payment history</Text>
+              </View>
+              <Text style={{ color: colors.mutedText, fontSize: 22 }}>›</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => { setExportModalVisible(false); exportWash('txt'); }}
+              style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
+            >
+              <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
+                <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '900' }}>TXT</Text>
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={[styles.exportOptionTitle, { color: colors.text }]}>Text document</Text>
+                <Text style={[styles.exportOptionDescription, { color: colors.mutedText }]}>Readable receipt and payment history</Text>
+              </View>
+              <Text style={{ color: colors.mutedText, fontSize: 22 }}>›</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setExportModalVisible(false)}
+              style={[styles.exportCancel, { borderColor: colors.border }]}
+            >
+              <Text style={{ color: colors.text, fontWeight: '800' }}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -600,6 +663,18 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   iconButton: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   exportButton: { minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  exportOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'center', alignItems: 'center', padding: 22 },
+  exportModal: { width: '100%', maxWidth: 380, borderWidth: 1, borderRadius: 20, padding: 18, gap: 12 },
+  exportModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  exportModalIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  exportClose: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  exportTitle: { fontSize: 19, fontWeight: '900' },
+  exportSubtitle: { fontSize: 13, lineHeight: 19, marginTop: -7 },
+  exportOption: { minHeight: 68, borderWidth: 1, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  exportOptionIcon: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  exportOptionTitle: { fontSize: 14, fontWeight: '800' },
+  exportOptionDescription: { fontSize: 11 },
+  exportCancel: { minHeight: 44, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   loading: { paddingVertical: 45 },
   messageCard: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
   statusCard: { borderWidth: 1, borderRadius: 16, padding: 15, gap: 15 },
