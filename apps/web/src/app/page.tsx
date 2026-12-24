@@ -16,7 +16,7 @@ function Header() {
 }
 
 function Footer() {
-  return <footer className="site-footer"><Link className="brand footer-brand" href="/"><Mark /><span>Washing Centre <b>Manager</b></span></Link><p>Less paperwork. A clearer view of every wash.</p><div className="footer-links"><Link href="/privacy-policy">Privacy policy</Link><Link href="/terms-of-service">Terms of service</Link></div><small>© 2026 Washing Centre Manager. All rights reserved.</small></footer>;
+  return <footer className="site-footer"><Link className="brand footer-brand" href="/"><Mark /><span>Washing Centre <b>Manager</b></span></Link><p>Less paperwork. A clearer view of every wash.</p><div className="footer-links"><Link href="/privacy-policy">Privacy policy</Link><Link href="/terms-of-service">Terms of service</Link><Link href="/delete-account">Delete account</Link></div><small>© 2026 Washing Centre Manager. All rights reserved.</small></footer>;
 }
 
 export default function Home() {

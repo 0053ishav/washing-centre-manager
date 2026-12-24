@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -284,39 +285,57 @@ export default function HomeScreen() {
               />
             </View>
 
-            {canManage ? (
-              <>
-                <View style={styles.sectionHeading}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick actions</Text>
-                </View>
-                <View style={styles.quickActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add new wash"
-                onPress={() => router.push('/new-wash')}
-                style={[styles.quickAction, { backgroundColor: colors.primary }]}
-              >
-                <Text style={[styles.quickActionIcon, { color: colors.onPrimary }]}>＋</Text>
-                <View style={styles.quickActionText}>
-                  <Text style={[styles.quickActionTitle, { color: colors.onPrimary }]}>New Wash</Text>
-                  <Text style={[styles.quickActionHint, { color: colors.onPrimary }]}>Record a wash</Text>
-                </View>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add expense"
-                onPress={() => router.push({ pathname: '/financials/expenses', params: { add: '1' } })}
-                style={[styles.quickAction, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
-              >
-                <Text style={[styles.quickActionIcon, { color: colors.primary }]}>₹</Text>
-                <View style={styles.quickActionText}>
-                  <Text style={[styles.quickActionTitle, { color: colors.text }]}>Add Expense</Text>
-                  <Text style={[styles.quickActionHint, { color: colors.mutedText }]}>Record money spent</Text>
-                </View>
-              </Pressable>
-                </View>
-              </>
-            ) : null}
+            <>
+              <View style={styles.sectionHeading}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick actions</Text>
+              </View>
+              <View style={styles.quickActions}>
+                {canManage ? (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Add new wash"
+                      onPress={() => router.push('/new-wash')}
+                      style={[styles.quickAction, { backgroundColor: colors.primary }]}
+                    >
+                      <Text style={[styles.quickActionIcon, { color: colors.onPrimary }]}>＋</Text>
+                      <View style={styles.quickActionText}>
+                        <Text style={[styles.quickActionTitle, { color: colors.onPrimary }]}>New Wash</Text>
+                        <Text style={[styles.quickActionHint, { color: colors.onPrimary }]}>Record a wash</Text>
+                      </View>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Add expense"
+                      onPress={() => router.push({ pathname: '/financials/expenses', params: { add: '1' } })}
+                      style={[styles.quickAction, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+                    >
+                      <Text style={[styles.quickActionIcon, { color: colors.primary }]}>₹</Text>
+                      <View style={styles.quickActionText}>
+                        <Text style={[styles.quickActionTitle, { color: colors.text }]}>Add Expense</Text>
+                        <Text style={[styles.quickActionHint, { color: colors.mutedText }]}>Record money spent</Text>
+                      </View>
+                    </Pressable>
+                  </>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="View vehicles"
+                  onPress={() => router.push('/vehicles')}
+                  style={[styles.quickAction, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+                >
+                  <SymbolView
+                    name={{ ios: 'car.fill', android: 'directions_car', web: 'directions_car' }}
+                    size={22}
+                    tintColor={colors.primary}
+                  />
+                  <View style={styles.quickActionText}>
+                    <Text style={[styles.quickActionTitle, { color: colors.text }]}>Vehicles</Text>
+                    <Text style={[styles.quickActionHint, { color: colors.mutedText }]}>Saved vehicles</Text>
+                  </View>
+                </Pressable>
+              </View>
+            </>
 
             <View style={styles.sectionHeading}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Wash status</Text>
@@ -417,8 +436,8 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 3 },
   title: { fontSize: 24, fontWeight: '800' },
   date: { fontSize: 11, marginTop: 3 },
-  quickActions: { flexDirection: 'row', gap: 9 },
-  quickAction: { flex: 1, minHeight: 68, borderRadius: 13, paddingHorizontal: 11, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  quickActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  quickAction: { flex: 1, minWidth: 96, minHeight: 68, borderRadius: 13, paddingHorizontal: 11, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   quickActionIcon: { fontSize: 24, fontWeight: '800' },
   quickActionText: { flex: 1, gap: 3 },
   quickActionTitle: { fontSize: 12, fontWeight: '800' },

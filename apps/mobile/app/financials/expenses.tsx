@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@clerk/expo';
 import { useQueryClient } from '@tanstack/react-query';
@@ -182,10 +182,15 @@ export default function ExpensesScreen() {
         </> : null}
       </ScrollView>
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => { if (!saving) setModalVisible(false); }}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={0}
+        >
+          <Pressable accessibilityLabel="Dismiss keyboard" accessible={false} onPress={Keyboard.dismiss} style={StyleSheet.absoluteFill} />
           <View style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: Math.max(insets.bottom, 18) }]}>
             <View style={styles.modalHeader}><Text style={[styles.modalTitle, { color: colors.text }]}>{editing ? 'Edit expense' : 'Add expense'}</Text><Pressable disabled={saving} onPress={() => setModalVisible(false)}><Text style={{ color: colors.mutedText, fontSize: 25 }}>×</Text></Pressable></View>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 13 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 13 }}>
               <View style={styles.field}><Text style={[styles.label, { color: colors.text }]}>Amount (₹)</Text><TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.mutedText} style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]} /></View>
               <View style={styles.field}><Text style={[styles.label, { color: colors.text }]}>Category</Text><View style={styles.chips}>{expenseCategories.map(item => <Pressable key={item.value} onPress={() => setCategory(item.value)} style={[styles.chip, { borderColor: category === item.value ? colors.primary : colors.border, backgroundColor: category === item.value ? colors.primary + '18' : colors.background }]}><Text style={{ color: category === item.value ? colors.primary : colors.text, fontSize: 11, fontWeight: '700' }}>{item.label}</Text></Pressable>)}</View></View>
               <View style={styles.field}><Text style={[styles.label, { color: colors.text }]}>Expense date</Text><TextInput value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" placeholderTextColor={colors.mutedText} autoCapitalize="none" style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]} /></View>
@@ -193,7 +198,7 @@ export default function ExpensesScreen() {
             </ScrollView>
             <Pressable disabled={saving} onPress={() => void saveExpense()} style={[styles.saveButton, { backgroundColor: colors.primary, opacity: saving ? 0.65 : 1 }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.addButtonText}>{editing ? 'Save changes' : 'Save expense'}</Text>}</Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
       <Modal
         visible={Boolean(dialog)}

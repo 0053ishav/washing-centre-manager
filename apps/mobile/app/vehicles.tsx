@@ -57,7 +57,7 @@ export default function VehiclesScreen() {
     },
   });
   const categoriesQuery = useQuery({
-    queryKey: ['workspace-vehicle-category-icons', workspaceId],
+    queryKey: ['vehicle-form-categories', workspaceId],
     enabled: Boolean(workspaceId),
     queryFn: async () => {
       const { data, error } = await supabase.from('workspace_vehicle_categories')

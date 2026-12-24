@@ -7,6 +7,7 @@ import * as Sharing from 'expo-sharing';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -88,6 +89,25 @@ function formatDate(value: string) {
 
 function escapeHtml(value: string | number | null | undefined) {
   return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[character]!);
+}
+
+async function getAppIconDataUri(): Promise<string> {
+  try {
+    const asset = Image.resolveAssetSource(require('../../assets/images/icon.png'));
+    if (!asset?.uri) return '';
+    const response = await fetch(asset.uri);
+    if (!response.ok) return '';
+    const blob = await response.blob();
+
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read app icon.'));
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return '';
+  }
 }
 
 function label(value: string | null | undefined) {
@@ -378,6 +398,7 @@ export default function WashDetailsScreen() {
   const exportWash = async (format: 'txt' | 'csv' | 'pdf') => {
     if (!details) return;
     if (format === 'pdf') {
+      const appIconDataUri = await getAppIconDataUri();
       const paymentRows = payments.length
         ? payments.map(payment => `
           <tr>
@@ -393,7 +414,9 @@ export default function WashDetailsScreen() {
   @page { size: A4; margin: 22mm 16mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #172033; font-size: 11px; line-height: 1.5; }
-  .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #1677e8; padding-bottom:16px; margin-bottom:20px; }
+  .top { display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #1677e8; padding-bottom:16px; margin-bottom:20px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .app-icon { width:48px; height:48px; object-fit:contain; border-radius:10px; }
   h1 { margin:0; font-size:24px; letter-spacing:.4px; }
   .eyebrow { color:#667085; font-size:9px; font-weight:bold; letter-spacing:1.6px; margin-bottom:5px; }
   .date { color:#667085; text-align:right; font-size:10px; }
@@ -415,7 +438,7 @@ export default function WashDetailsScreen() {
   .notes { border:1px solid #e4e7ec; border-radius:8px; padding:10px; white-space:pre-wrap; }
   footer { margin-top:28px; border-top:1px solid #eaecf0; padding-top:9px; color:#98a2b3; font-size:9px; text-align:center; }
 </style></head><body>
-  <div class="top"><div><div class="eyebrow">WASHING CENTRE MANAGER</div><h1>Wash report</h1><div class="status">${escapeHtml(statusLabels[details.wash.status])}</div></div><div class="date">Record date<br><strong>${escapeHtml(formatDate(details.wash.created_at))}</strong></div></div>
+  <div class="top"><div class="brand">${appIconDataUri ? '<img class="app-icon" src="' + appIconDataUri + '" alt="Washing Centre Manager icon">' : ''}<div><div class="eyebrow">WASHING CENTRE MANAGER</div><h1>Wash report</h1><div class="status">${escapeHtml(statusLabels[details.wash.status])}</div></div></div><div class="date">Record date<br><strong>${escapeHtml(formatDate(details.wash.created_at))}</strong></div></div>
   <h2>Customer & vehicle</h2>
   <div class="grid">
     <div class="item"><div class="label">Customer</div><div class="value">${escapeHtml(details.customer?.name ?? 'Walk-in')}</div></div>
@@ -723,15 +746,30 @@ export default function WashDetailsScreen() {
 
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>2. Select service</Text>
                 {editServicesQuery.isPending ? <ActivityIndicator color={colors.primary} /> : null}
-                {(editServicesQuery.data ?? []).filter(service => service.vehicle_categories?.includes(editCategory)).map(service => <Pressable key={service.id}
-                  onPress={() => { setEditServiceName(service.name); setEditPrice(String(service.price)); setEditError(null); }}
-                  style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: editServiceName === service.name ? colors.primary : colors.border }]}>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={{ color: colors.text, fontWeight: '800' }}>{service.name}</Text>
-                    {service.description ? <Text style={{ color: colors.mutedText, fontSize: 11 }}>{service.description}</Text> : null}
-                  </View>
-                  <Text style={{ color: colors.text, fontWeight: '800' }}>{money(Number(service.price))}</Text>
-                </Pressable>)}
+                {(editServicesQuery.data ?? []).filter(service => service.vehicle_categories?.includes(editCategory)).map(service => {
+                  const selected = editServiceName === service.name && Number(editPrice) === Number(service.price);
+                  return (
+                    <Pressable key={service.id}
+                      onPress={() => { setEditServiceName(service.name); setEditPrice(String(service.price)); setEditError(null); }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      style={[styles.editServiceOption, { backgroundColor: colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+                      <View style={[styles.editServiceIcon, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                        <Text style={styles.editServiceEmoji}>{getIconEmoji(service.icon_key, '✨')}</Text>
+                      </View>
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <Text style={{ color: colors.text, fontWeight: '800' }}>{service.name}</Text>
+                        {service.vehicle_categories?.includes('car') ? (
+                          <Text style={{ color: colors.mutedText, fontSize: 11 }}>
+                            Sizes: {service.car_sizes?.length ? service.car_sizes.map(label).join(', ') : 'All sizes'} · Colours: {service.car_colors?.length ? service.car_colors.map(label).join(', ') : 'All colours'}
+                          </Text>
+                        ) : null}
+                        {service.description ? <Text style={{ color: colors.mutedText, fontSize: 11 }}>{service.description}</Text> : null}
+                      </View>
+                      <Text style={{ color: colors.text, fontWeight: '800' }}>{money(Number(service.price))}</Text>
+                    </Pressable>
+                  );
+                })}
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>Service name</Text>
                 <TextInput value={editServiceName} onChangeText={setEditServiceName} placeholder="Service name" placeholderTextColor={colors.mutedText}
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
@@ -853,7 +891,7 @@ export default function WashDetailsScreen() {
               style={[styles.exportOption, { backgroundColor: colors.background, borderColor: colors.border }]}
             >
               <View style={[styles.exportOptionIcon, { backgroundColor: colors.primary + '18' }]}>
-                <SymbolView name="doc.richtext" size={20} tintColor={colors.primary} />
+                <SymbolView name={{ ios: "doc.richtext", android: "article" }} size={20} tintColor={colors.primary} />
               </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[styles.exportOptionTitle, { color: colors.text }]}>PDF document</Text>
@@ -966,7 +1004,9 @@ const styles = StyleSheet.create({
   editChoiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   editChoice: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   editDetailsToggle: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center' },
-  editServiceOption: { minHeight: 54, borderWidth: 1, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  editServiceOption: { minHeight: 64, borderWidth: 1, borderRadius: 10, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  editServiceIcon: { width: 40, height: 40, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  editServiceEmoji: { fontSize: 21 },
   paymentForm: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
   fieldLabel: { fontSize: 12, fontWeight: '800' },
   input: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
